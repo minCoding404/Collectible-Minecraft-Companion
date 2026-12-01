@@ -7,10 +7,12 @@ import {
   COLLECTIBLES,
   ITEMS,
   MOBS,
+  VILLAGER_PROFESSIONS,
+  buildTradeableItems,
+  getTradeableEnchantments,
   ITEM_MIN_VERSIONS,
   TASK_MIN_VERSIONS,
   COLLECTIBLE_MIN_VERSIONS,
-  MATERIALS,
   MUSIC_DISCS,
   RECIPES,
   SMITHING_TEMPLATES,
@@ -18,11 +20,13 @@ import {
   VERSION_PROFILES,
   getCompletedTotal,
   getAdjustedRecipe,
+  getCheapestAnvilPlan,
   getTaskTotal,
   resetItemState,
   sanitizeChecklistState,
   sanitizeChecklistLayout,
   sanitizeCustomItems,
+  sanitizeItemNames,
   sanitizeNotes,
 } from "./data.js";
 
@@ -31,6 +35,7 @@ const LANGUAGE_KEY = "enchanting-desk.language";
 const EDITION_KEY = "enchanting-desk.edition";
 const VERSION_KEY = "enchanting-desk.version";
 const CUSTOM_ITEMS_KEY = "enchanting-desk.custom-items.v1";
+const ITEM_NAMES_KEY = "enchanting-desk.item-names.v1";
 const LAYOUT_KEY = "enchanting-desk.layout.v1";
 const NOTES_KEY = "enchanting-desk.notes.v1";
 const grid = document.querySelector("#items-grid");
@@ -45,6 +50,10 @@ const mobEmptyState = document.querySelector("#mobs-empty-state");
 const incompleteOnlyCheckbox = document.querySelector("#incomplete-only");
 const collectiblesIncompleteOnlyCheckbox = document.querySelector("#collectibles-incomplete-only");
 const mobsIncompleteOnlyCheckbox = document.querySelector("#mobs-incomplete-only");
+const tradesGrid = document.querySelector("#trades-grid");
+const tradesSearchInput = document.querySelector("#trades-search-input");
+const tradesEmptyState = document.querySelector("#trades-empty-state");
+const tradesIncompleteOnlyCheckbox = document.querySelector("#trades-incomplete-only");
 const resetButtons = document.querySelectorAll(".reset-button");
 const languageSelect = document.querySelector("#language-select");
 const editionSelect = document.querySelector("#edition-select");
@@ -78,10 +87,13 @@ let collectibleQuery = "";
 let collectiblesIncompleteOnly = false;
 let mobQuery = "";
 let mobsIncompleteOnly = false;
+let tradesQuery = "";
+let tradesIncompleteOnly = false;
 let currentPage = "enchantments";
 let edition = "java";
 let selectedVersion = "1.21.11";
 let customItems = [];
+let itemNames = {};
 let hiddenItems = new Set();
 let notes = [];
 let noteFilter = "all";
@@ -93,6 +105,7 @@ let undoTimer = 0;
 let pendingBackupImport = null;
 let plannerItemId = RECIPES[0].itemId;
 let plannerPriorWorkCount = 0;
+let plannerChecklistContext = null;
 
 const UI_COPY = {
   en: {
@@ -108,6 +121,7 @@ const UI_COPY = {
     navEnchantments: "Enchantments",
     navCollectibles: "Collectibles",
     navMobs: "Mobs",
+    navTrades: "Trading hall",
     navPlanner: "Anvil planner",
     navNotes: "Notes",
     notesEyebrow: "FIELD NOTES",
@@ -144,6 +158,25 @@ const UI_COPY = {
     progressCaption: "Track your progress in this checklist.",
     checkedLabel: "checked",
     resetProgress: "Reset progress",
+    tradesEyebrow: "PLAN YOUR VILLAGER HALL",
+    tradesTitle: "Build your<br /><span>trading hall.</span>",
+    tradesDescription: "See every item each villager profession can buy or offer. Check off the items you plan to include in your trading hall.",
+    tradesProgressCaption: "Track the items your hall can buy or sell.",
+    resetTrades: "Reset trades",
+    confirmResetTrades: "Reset all checked items in the trading hall list?",
+    tradesChecklistEyebrow: "TRADEABLE ITEMS",
+    tradesChecklistTitle: "Tradeable items by profession",
+    tradesSearchLabel: "Search professions or tradeable items",
+    tradesSearchPlaceholder: "Search professions or items...",
+    tradesGuideNote: "Each item is listed once per profession. Books show their highest enchantment level; actual offers may be lower. Emerald currency, profession levels, and quantities are omitted.",
+    tradesSourceLabel: "Trade list based on",
+    tradesEmptyState: "No tradeable items match these filters.",
+    tradesWorkstation: "Workstation",
+    tradesBuys: "Buys from players",
+    tradesSells: "Offers to players",
+    tradesOffers: "{done} / {total} offers",
+    tradesBadge: "Trading hall",
+    tradesBadgeDescription: "Track items each villager profession can buy or offer.",
     plannerPageEyebrow: "LEVEL COSTS, STEP BY STEP",
     plannerPageTitle: "Plan your anvil costs.",
     plannerPageDescription: "See each book-combination step and how prior work changes the level cost.",
@@ -156,6 +189,17 @@ const UI_COPY = {
     plannerAdditional: "additional levels",
     plannerPriorWorkStep: "+{levels} prior-work levels",
     plannerNote: "Adds target-item prior work to the guide sequence; source books are assumed unused. Survival/Adventure rejects any single operation costing 40 or more levels.",
+    openAnvilCalculator: "Open in Anvil Calculator",
+    plannerFromChecklist: "From checklist: {item}",
+    plannerAlreadyApplied: "Already applied",
+    plannerStillNeeded: "Still needed",
+    plannerNone: "None",
+    plannerNoMissing: "No enchantments are missing from this item.",
+    plannerPendingChoice: "Select a checklist option to include it in the plan: {choices}",
+    plannerStepCount: "{count} anvil steps",
+    plannerCombineBooks: "Combine {target} with {sacrifice}",
+    plannerApplyBook: "Apply book with {enchantments} to {item}",
+    plannerChecklistNote: "Checked enchantments and selected choices count as already applied. Missing required enchantments are planned; unchecked optional enchantments are excluded. Enchanted books start unused.",
     anvilTooExpensive: "TOO EXPENSIVE — 40+ levels",
     backupExport: "Export backup",
     backupImport: "Import backup",
@@ -182,7 +226,7 @@ const UI_COPY = {
     renameItem: "Rename",
     deleteCopy: "Delete copy",
     copySuffix: "copy",
-    renameCopyPrompt: "Optional name for {item} (leave blank to use the default name):",
+    renameItemPrompt: "Optional name for {item} (leave blank to use the default name):",
     confirmDeleteCopy: "Delete {item} and its checklist progress?",
     invalidCopyName: "Names must be 60 characters or fewer.",
     hideItem: "Hide",
@@ -268,8 +312,6 @@ const UI_COPY = {
     storageWriteError: "Progress will only be kept in this tab",
     netheriteUpgrade: "Upgrade to Netherite",
     netheriteUpgradeTooltip: "Mark this when you have upgraded the diamond item to Netherite.",
-    craftingMaterials: "Crafting materials",
-    smithingMaterials: "Smithing & upgrade materials",
     achievementEyebrow: "MILESTONES",
     achievementTitle: "Badges & milestones.",
     achievementDescription: "Finish item sets to unlock badges for your selected edition and version.",
@@ -304,6 +346,7 @@ const UI_COPY = {
     navEnchantments: "Verzauberungen",
     navCollectibles: "Sammlerstücke",
     navMobs: "Mobs",
+    navTrades: "Handelshalle",
     navPlanner: "Ambossplaner",
     navNotes: "Notizen",
     notesEyebrow: "DEINE NOTIZEN",
@@ -340,6 +383,25 @@ const UI_COPY = {
     progressCaption: "Behalte den Fortschritt dieser Checkliste im Blick.",
     checkedLabel: "abgehakt",
     resetProgress: "Fortschritt zurücksetzen",
+    tradesEyebrow: "PLANE DEINE HANDELSHALLE",
+    tradesTitle: "Baue deine<br /><span>Handelshalle.</span>",
+    tradesDescription: "Sieh alle Gegenstände, die ein Dorfbewohner-Beruf ankauft oder anbietet. Hake ab, welche Items du in deiner Handelshalle einplanst.",
+    tradesProgressCaption: "Behalte die Items im Blick, die deine Halle ankauft oder anbietet.",
+    resetTrades: "Handel zurücksetzen",
+    confirmResetTrades: "Alle abgehakten Items der Handelshalle zurücksetzen?",
+    tradesChecklistEyebrow: "HANDELBARE ITEMS",
+    tradesChecklistTitle: "Handelbare Items nach Beruf",
+    tradesSearchLabel: "Berufe oder handelbare Items suchen",
+    tradesSearchPlaceholder: "Berufe oder Items suchen...",
+    tradesGuideNote: "Jedes Item steht pro Beruf nur einmal. Bücher zeigen die höchste Verzauberungsstufe; tatsächliche Angebote können niedriger sein. Smaragde als Währung, Berufsstufen und Mengen werden weggelassen.",
+    tradesSourceLabel: "Handelsliste nach",
+    tradesEmptyState: "Keine passenden handelbaren Items gefunden.",
+    tradesWorkstation: "Arbeitsstation",
+    tradesBuys: "Kauft von Spielern",
+    tradesSells: "Bietet Spielern an",
+    tradesOffers: "{done} / {total} Angebote",
+    tradesBadge: "Handelshalle",
+    tradesBadgeDescription: "Erfasse Items, die jeder Dorfbewohner-Beruf ankauft oder anbietet.",
     plannerPageEyebrow: "LEVELKOSTEN, SCHRITT FÜR SCHRITT",
     plannerPageTitle: "Plane deine Ambosskosten.",
     plannerPageDescription: "Sieh die Levelkosten jedes Bücherschritts und wie Vorarbeit sie verändert.",
@@ -352,6 +414,17 @@ const UI_COPY = {
     plannerAdditional: "zusätzliche Level",
     plannerPriorWorkStep: "+{levels} Level Vorarbeit",
     plannerNote: "Ergänzt die Vorarbeit des Ziel-Items zur Guide-Reihenfolge; Bücher gelten als unbenutzt. In Überleben/Abenteuer werden einzelne Arbeiten ab 40 Leveln abgelehnt.",
+    openAnvilCalculator: "Im Ambossrechner öffnen",
+    plannerFromChecklist: "Aus der Checkliste: {item}",
+    plannerAlreadyApplied: "Bereits angewendet",
+    plannerStillNeeded: "Noch benötigt",
+    plannerNone: "Keine",
+    plannerNoMissing: "Für dieses Item fehlen keine Verzauberungen.",
+    plannerPendingChoice: "Wähle eine Option in der Checkliste, um sie einzubeziehen: {choices}",
+    plannerStepCount: "{count} Ambossarbeiten",
+    plannerCombineBooks: "Bücher {target} und {sacrifice} kombinieren",
+    plannerApplyBook: "Buch mit {enchantments} auf {item} anwenden",
+    plannerChecklistNote: "Abgehakte Verzauberungen und ausgewählte Optionen gelten als angewendet. Fehlende Pflichtverzauberungen werden geplant; nicht abgehakte optionale Verzauberungen bleiben unberücksichtigt. Bücher gelten als unbenutzt.",
     anvilTooExpensive: "ZU TEUER — 40+ Level",
     backupExport: "Backup exportieren",
     backupImport: "Backup importieren",
@@ -378,7 +451,7 @@ const UI_COPY = {
     renameItem: "Umbenennen",
     deleteCopy: "Kopie löschen",
     copySuffix: "Kopie",
-    renameCopyPrompt: "Optionaler Name für {item} (leer lassen für den Standardnamen):",
+    renameItemPrompt: "Optionaler Name für {item} (leer lassen für den Standardnamen):",
     confirmDeleteCopy: "{item} und den zugehörigen Checklisten-Fortschritt löschen?",
     invalidCopyName: "Namen dürfen höchstens 60 Zeichen lang sein.",
     hideItem: "Ausblenden",
@@ -464,8 +537,6 @@ const UI_COPY = {
     storageWriteError: "Dein Fortschritt bleibt nur in diesem Tab erhalten",
     netheriteUpgrade: "Zu Netherit aufwerten",
     netheriteUpgradeTooltip: "Abhaken, sobald du das Diamant-Item zu Netherit aufgewertet hast.",
-    craftingMaterials: "Herstellungsmaterialien",
-    smithingMaterials: "Schmiede- und Aufwertungsmaterialien",
     achievementEyebrow: "MEILENSTEINE",
     achievementTitle: "Abzeichen & Meilensteine.",
     achievementDescription: "Vervollständige Item-Sets und schalte Abzeichen für deine gewählte Edition und Version frei.",
@@ -531,14 +602,26 @@ function getAvailableItems(items, profile = { edition, version: selectedVersion 
         options: choice.options.filter((option) => isVersionAvailable(TASK_MIN_VERSIONS[option.id] ?? "1.0") && isProfileAvailable(option)),
       }))
       .filter((choice) => choice.options.length > 0);
-    const materials = (MATERIALS[item.id] ?? []).filter((material) => isVersionAvailable(material.minVersion ?? (material.group === "smithing" ? "1.16" : "1.0")));
     return [{
       ...item,
       tasks,
       choices,
-      materials,
       netheriteUpgrade: Boolean(item.netheriteUpgrade && isVersionAvailable("1.16")),
     }];
+  });
+}
+
+function getAvailableTradingProfessions() {
+  const bookEnchantments = getTradeableEnchantments(getAvailableItems(ITEMS));
+  return VILLAGER_PROFESSIONS.map((profession) => {
+    const trades = profession.trades.filter((trade) => versionAtLeast(trade.minVersion ?? "1.0", selectedVersion));
+    const tradeableItems = buildTradeableItems(profession, trades, bookEnchantments);
+    return {
+      ...profession,
+      trades,
+      tradeableItems,
+      tasks: tradeableItems.map(({ id, name, english }) => ({ id, name, english })),
+    };
   });
 }
 
@@ -599,7 +682,7 @@ function getAvailableGearItems(profile = { edition, version: selectedVersion }) 
 }
 
 function getItemById(itemId) {
-  const item = [...ITEMS, ...COLLECTIBLES, ...MOBS].find((entry) => entry.id === itemId);
+  const item = [...ITEMS, ...COLLECTIBLES, ...MOBS, ...getAvailableTradingProfessions()].find((entry) => entry.id === itemId);
   if (item) return item;
   const customItem = customItems.find((entry) => entry.id === itemId);
   const source = customItem && ITEMS.find((entry) => entry.id === customItem.sourceId);
@@ -610,17 +693,17 @@ function getItemById(itemId) {
     customItemId: customItem.id,
     customName: customItem.customName,
     copyNumber: customItem.copyNumber,
-    materials: MATERIALS[source.id] ?? [],
   } : null;
 }
 
 function itemDisplayName(item) {
   if (item.customItemId) {
     if (item.customName) return item.customName;
-    const sourceName = language === "de" ? ITEMS.find((entry) => entry.id === item.baseItemId).name : ITEMS.find((entry) => entry.id === item.baseItemId).english;
+    const source = ITEMS.find((entry) => entry.id === item.baseItemId);
+    const sourceName = itemNames[item.baseItemId] ?? (language === "de" ? source.name : source.english);
     return `${sourceName} (${copy().copySuffix} ${item.copyNumber})`;
   }
-  return language === "de" ? item.name : item.english;
+  return itemNames[item.id] ?? (language === "de" ? item.name : item.english);
 }
 
 function renderVersionOptions() {
@@ -655,6 +738,7 @@ function readState() {
     const savedEdition = localStorage.getItem(EDITION_KEY);
     const savedVersion = localStorage.getItem(VERSION_KEY);
     const savedCustomItems = localStorage.getItem(CUSTOM_ITEMS_KEY);
+    const savedItemNames = localStorage.getItem(ITEM_NAMES_KEY);
     const savedLayout = localStorage.getItem(LAYOUT_KEY);
     const savedNotes = localStorage.getItem(NOTES_KEY);
     state = saved ? JSON.parse(saved) : {};
@@ -663,6 +747,14 @@ function readState() {
         customItems = sanitizeCustomItems(JSON.parse(savedCustomItems));
       } catch (error) {
         customItems = [];
+        showStorageNotice(`${copy().storageReadError}: ${error.message}`);
+      }
+    }
+    if (savedItemNames) {
+      try {
+        itemNames = sanitizeItemNames(JSON.parse(savedItemNames));
+      } catch (error) {
+        itemNames = {};
         showStorageNotice(`${copy().storageReadError}: ${error.message}`);
       }
     }
@@ -692,6 +784,7 @@ function readState() {
   } catch (error) {
     state = {};
     customItems = [];
+    itemNames = {};
     hiddenItems = new Set();
     notes = [];
     itemOrder = [];
@@ -738,6 +831,19 @@ function persistCustomItems(items) {
   }
 }
 
+function persistItemNames(names) {
+  try {
+    const sanitized = sanitizeItemNames(names);
+    localStorage.setItem(ITEM_NAMES_KEY, JSON.stringify(sanitized));
+    itemNames = sanitized;
+    showStorageNotice("");
+    return true;
+  } catch (error) {
+    showStorageNotice(`${copy().storageWriteError}: ${error.message}`);
+    return false;
+  }
+}
+
 function persistNotes(nextNotes) {
   try {
     localStorage.setItem(NOTES_KEY, JSON.stringify(nextNotes));
@@ -749,10 +855,11 @@ function persistNotes(nextNotes) {
   }
 }
 
-function persistBackup(progress, items, layout, savedNotes, preferences) {
+function persistBackup(progress, items, names, layout, savedNotes, preferences) {
   const updates = [
     [STORAGE_KEY, JSON.stringify(progress)],
     [CUSTOM_ITEMS_KEY, JSON.stringify(items)],
+    [ITEM_NAMES_KEY, JSON.stringify(names)],
     [LAYOUT_KEY, JSON.stringify(layout)],
     [NOTES_KEY, JSON.stringify(savedNotes)],
     [LANGUAGE_KEY, preferences.language],
@@ -799,6 +906,8 @@ function translateStaticText() {
   collectibleSearchInput.setAttribute("aria-label", text.collectiblesSearchLabel);
   mobSearchInput.placeholder = text.mobsSearchPlaceholder;
   mobSearchInput.setAttribute("aria-label", text.mobsSearchLabel);
+  tradesSearchInput.placeholder = text.tradesSearchPlaceholder;
+  tradesSearchInput.setAttribute("aria-label", text.tradesSearchLabel);
   incompleteOnlyCheckbox.setAttribute("aria-label", text.incompleteOnly);
   collectiblesIncompleteOnlyCheckbox.setAttribute("aria-label", text.incompleteOnly);
   mobsIncompleteOnlyCheckbox.setAttribute("aria-label", text.incompleteOnly);
@@ -812,6 +921,7 @@ function translateStaticText() {
   document.querySelector("#category-tabs").setAttribute("aria-label", `${text.navEnchantments}: ${text.categoryAll}, ${text.categoryArmor}, ${text.categoryWeapons}, ${text.categoryTools}, ${text.categoryHiddenItems}`);
   document.querySelector("#collectible-tabs").setAttribute("aria-label", `${text.navCollectibles}: ${text.collectionAll}, ${text.collectionTemplates}, ${text.collectionMusic}, ${text.collectionHidden}`);
   document.querySelector("#mobs-page").setAttribute("aria-label", text.navMobs);
+  document.querySelector("#trades-page").setAttribute("aria-label", text.navTrades);
   document.querySelector("#planner-page").setAttribute("aria-label", text.navPlanner);
   document.querySelector("#note-filters").setAttribute("aria-label", `${text.navNotes}: ${text.noteFilterAll}, ${text.noteFilterOpen}, ${text.noteFilterCompleted}, ${text.noteFilterHidden}`);
 }
@@ -823,6 +933,7 @@ function selectLanguage(value) {
   renderCards();
   renderCollectibleCards();
   renderMobCards();
+  renderTradingCards();
   renderNotes();
   saveLanguage();
 }
@@ -915,6 +1026,7 @@ function itemState(item) {
 
 function itemSearchText(item) {
   return [
+    itemDisplayName(item),
     item.name,
     item.english,
     item.customName,
@@ -927,6 +1039,10 @@ function itemSearchText(item) {
   ].join(" ").toLocaleLowerCase("de");
 }
 
+function tooltipAttributes(description) {
+  return description?.trim() ? ` data-tooltip="${escapeHTML(description)}"` : "";
+}
+
 function renderTask(item, task) {
   const checked = Boolean(itemState(item).tasks[task.id]);
   const key = `${item.id}-${task.id}`;
@@ -937,7 +1053,7 @@ function renderTask(item, task) {
     note,
   ].filter(Boolean).join(" ");
   return `
-    <label class="enchantment-row${checked ? " is-checked" : ""}" for="${key}" data-tooltip="${escapeHTML(description)}" title="${escapeHTML(description)}">
+    <label class="enchantment-row${checked ? " is-checked" : ""}" for="${key}"${tooltipAttributes(description)}>
       <input id="${key}" type="checkbox" data-item="${item.id}" data-task="${task.id}" ${checked ? "checked" : ""} />
       <span class="custom-check" aria-hidden="true"></span>
       <span class="enchantment-copy">
@@ -947,25 +1063,13 @@ function renderTask(item, task) {
     </label>`;
 }
 
-function renderMaterials(item, group) {
-  const materials = (item.materials ?? []).filter((material) => material.group === group);
-  if (!materials.length) return "";
-  const heading = group === "crafting" ? copy().craftingMaterials : copy().smithingMaterials;
-  const rows = materials.map((material) => renderTask(item, {
-    id: `material-${material.id}`,
-    name: material.name,
-    english: material.english,
-  })).join("");
-  return `<section class="material-section" aria-label="${heading}"><h4>${heading}</h4><div class="material-list">${rows}</div></section>`;
-}
-
 function renderNetheriteUpgrade(item) {
   if (!item.netheriteUpgrade) return "";
   const checked = Boolean(itemState(item).tasks["netherite-upgrade"]);
   const key = `${item.id}-netherite-upgrade`;
   const description = copy().netheriteUpgradeTooltip;
   return `
-    <label class="enchantment-row netherite-upgrade" for="${key}" data-tooltip="${escapeHTML(description)}" title="${escapeHTML(description)}">
+    <label class="enchantment-row netherite-upgrade" for="${key}"${tooltipAttributes(description)}>
       <input id="${key}" type="checkbox" data-item="${item.id}" data-task="netherite-upgrade" ${checked ? "checked" : ""} />
       <span class="custom-check" aria-hidden="true"></span>
       <span class="enchantment-copy"><span class="enchantment-name">${copy().netheriteUpgrade}</span></span>
@@ -986,7 +1090,7 @@ function renderChoice(item, choice) {
           const optionName = language === "de" ? option.name : option.english;
           const description = language === "de" ? ENCHANTMENT_INFO[option.english] : ENCHANTMENT_INFO_EN[option.english];
           return `
-            <label class="choice-option${checked ? " is-selected" : ""}" for="${id}" data-tooltip="${escapeHTML(description)}" title="${escapeHTML(description)}">
+            <label class="choice-option${checked ? " is-selected" : ""}" for="${id}"${tooltipAttributes(description)}>
               <input id="${id}" type="radio" name="${name}" value="${option.id}" data-item="${item.id}" data-choice="${choice.id}" ${checked ? "checked" : ""} />
               <span class="radio-mark" aria-hidden="true"></span>
               <span><span class="choice-name">${escapeHTML(optionName)}</span>${language === "de" ? `<span class="choice-meta">${escapeHTML(option.english)}</span>` : ""}</span>
@@ -1013,14 +1117,109 @@ function renderRecipe(recipe) {
       </section>`;
 }
 
+function getAnvilEnchantmentLabel(item, id) {
+  const task = item.tasks.find((entry) => entry.id === id);
+  if (task) return language === "de" ? task.name : task.english;
+  for (const choice of item.choices ?? []) {
+    for (const option of choice.options) {
+      if (option.id === id) return language === "de" ? option.name : option.english;
+      const enchantmentIndex = option.enchantmentIds?.indexOf(id) ?? -1;
+      if (enchantmentIndex !== -1) {
+        const label = language === "de" ? option.name : option.english;
+        return label.split(" + ")[enchantmentIndex];
+      }
+    }
+  }
+  throw new RangeError(`Missing checklist label for anvil enchantment: ${id}.`);
+}
+
+function getChecklistAnvilContext(item) {
+  const saved = state[item.id] ?? {};
+  const targetIds = [];
+  const appliedIds = [];
+  const pendingChoices = [];
+  for (const task of item.tasks) {
+    const checked = Boolean(saved.tasks?.[task.id]);
+    if (!task.optional || checked) targetIds.push(task.id);
+    if (checked) appliedIds.push(task.id);
+  }
+  for (const choice of item.choices ?? []) {
+    const selectedId = saved.choices?.[choice.id];
+    if (!selectedId) {
+      pendingChoices.push(choice);
+      continue;
+    }
+    const selectedOption = choice.options.find((option) => option.id === selectedId);
+    if (!selectedOption) continue;
+    const enchantmentIds = selectedOption.enchantmentIds ?? [selectedOption.id];
+    targetIds.push(...enchantmentIds);
+    appliedIds.push(...enchantmentIds);
+  }
+  return { item, targetIds, appliedIds, pendingChoices };
+}
+
+function renderChecklistAnvilPlan(context) {
+  const { item } = context;
+  const plan = getCheapestAnvilPlan(context.targetIds, {
+    appliedIds: context.appliedIds,
+    edition,
+    priorWorkCount: plannerPriorWorkCount,
+  });
+  const applied = context.appliedIds.map((id) => getAnvilEnchantmentLabel(item, id));
+  const needed = plan.neededIds.map((id) => getAnvilEnchantmentLabel(item, id));
+  const pendingChoices = context.pendingChoices.map((choice) => (
+    language === "de" ? choice.label : CHOICE_LABELS_EN[choice.label] ?? choice.label
+  ));
+  const itemName = itemDisplayName(item);
+  const levelLabel = language === "de" ? "Level" : "levels";
+  const steps = plan.steps.map((step) => {
+    const tooExpensive = step.cost >= 40;
+    const description = step.type === "combine-books"
+      ? copy().plannerCombineBooks
+        .replace("{target}", getEnchantmentGroupLabel(item, step.targetIds))
+        .replace("{sacrifice}", getEnchantmentGroupLabel(item, step.sacrificeIds))
+      : copy().plannerApplyBook
+        .replace("{enchantments}", getEnchantmentGroupLabel(item, step.enchantmentIds))
+        .replace("{item}", itemName);
+    return `<li class="${tooExpensive ? "is-too-expensive" : ""}"><span>${escapeHTML(description)}</span>
+      <strong>${step.cost} ${levelLabel}${tooExpensive ? `<small class="anvil-warning">${escapeHTML(copy().anvilTooExpensive)}</small>` : ""}</strong>
+    </li>`;
+  }).join("");
+  return `
+    <p class="planner-source">${escapeHTML(copy().plannerFromChecklist.replace("{item}", itemName))}</p>
+    <div class="planner-enchantment-state">
+      <section><h3>${escapeHTML(copy().plannerAlreadyApplied)}</h3><p>${applied.length ? applied.map(escapeHTML).join(", ") : escapeHTML(copy().plannerNone)}</p></section>
+      <section><h3>${escapeHTML(copy().plannerStillNeeded)}</h3><p>${needed.length ? needed.map(escapeHTML).join(", ") : escapeHTML(copy().plannerNoMissing)}</p></section>
+    </div>
+    ${pendingChoices.length ? `<p class="planner-choice-note">${escapeHTML(copy().plannerPendingChoice.replace("{choices}", pendingChoices.join(", ")))}</p>` : ""}
+    <div class="planner-result-summary">
+      <div><span class="planner-total-label">${copy().plannerTotal}</span><strong>${plan.totalLevels} ${levelLabel}</strong></div>
+      <span class="planner-breakdown">${escapeHTML(copy().plannerStepCount.replace("{count}", String(plan.steps.length)))}</span>
+    </div>
+    ${steps ? `<ol class="planner-step-list">${steps}</ol>` : ""}`;
+}
+
+function getEnchantmentGroupLabel(item, enchantmentIds) {
+  return enchantmentIds.map((id) => getAnvilEnchantmentLabel(item, id)).join(" + ");
+}
+
 function renderAnvilPlanner() {
+  if (plannerChecklistContext) {
+    const item = getItemById(plannerChecklistContext.item.id);
+    plannerChecklistContext = item ? getChecklistAnvilContext(item) : null;
+    if (item) plannerItemId = item.baseItemId ?? item.id;
+  }
   const recipes = RECIPES.filter((recipe) => !recipe.editions || recipe.editions.includes(edition));
-  if (!recipes.some((recipe) => recipe.itemId === plannerItemId)) plannerItemId = recipes[0]?.itemId ?? "";
-  plannerItemSelect.innerHTML = recipes.map((recipe) => {
+  if (!plannerChecklistContext && !recipes.some((recipe) => recipe.itemId === plannerItemId)) plannerItemId = recipes[0]?.itemId ?? "";
+  const options = recipes.map((recipe) => {
     const item = ITEMS.find((entry) => entry.id === recipe.itemId);
     const name = language === "de" ? item.name : item.english;
     return `<option value="${recipe.itemId}">${escapeHTML(name)}</option>`;
-  }).join("");
+  });
+  if (plannerChecklistContext && !recipes.some((recipe) => recipe.itemId === plannerItemId)) {
+    options.push(`<option value="${escapeHTML(plannerItemId)}">${escapeHTML(itemDisplayName(plannerChecklistContext.item))}</option>`);
+  }
+  plannerItemSelect.innerHTML = options.join("");
   plannerItemSelect.value = plannerItemId;
   plannerWorkSelect.innerHTML = Array.from({ length: 6 }, (_, count) => {
     const label = language === "de"
@@ -1029,6 +1228,16 @@ function renderAnvilPlanner() {
     return `<option value="${count}">${label}</option>`;
   }).join("");
   plannerWorkSelect.value = String(plannerPriorWorkCount);
+  const plannerNote = document.querySelector(".planner-note");
+  const checklistPlannerItemId = plannerChecklistContext
+    ? plannerChecklistContext.item.baseItemId ?? plannerChecklistContext.item.id
+    : "";
+  if (plannerChecklistContext && checklistPlannerItemId === plannerItemId) {
+    plannerNote.textContent = copy().plannerChecklistNote;
+    plannerOutput.innerHTML = renderChecklistAnvilPlan(plannerChecklistContext);
+    return;
+  }
+  plannerNote.textContent = copy().plannerNote;
   const recipe = recipes.find((entry) => entry.itemId === plannerItemId);
   if (!recipe) {
     plannerOutput.innerHTML = "";
@@ -1054,10 +1263,9 @@ function renderItem(item) {
   const tasks = item.tasks.map((task) => renderTask(item, task)).join("");
   const upgrade = renderNetheriteUpgrade(item);
   const choices = (item.choices ?? []).map((choice) => renderChoice(item, choice)).join("");
-  const materials = `${renderMaterials(item, "crafting")}${renderMaterials(item, "smithing")}`;
     const recipe = RECIPES.find((entry) => entry.itemId === (item.baseItemId ?? item.id)
       && (!entry.editions || entry.editions.includes(edition)));
-  const taskCount = item.tasks.length + (item.choices?.length ?? 0) + Number(Boolean(item.netheriteUpgrade)) + (item.materials?.length ?? 0);
+  const taskCount = item.tasks.length + (item.choices?.length ?? 0) + Number(Boolean(item.netheriteUpgrade));
   const done = getCompletedTotal(state, [item]);
   const progress = taskCount ? Math.round((done / taskCount) * 100) : 0;
   const categoryName = (language === "de" ? CATEGORIES : CATEGORIES_EN)[item.category];
@@ -1066,10 +1274,9 @@ function renderItem(item) {
   const itemActions = `
     <button type="button" class="item-drag-handle" data-drag-item="${item.id}" aria-label="${escapeHTML(copy().dragItem.replace("{item}", itemName))}" title="${escapeHTML(copy().dragItem.replace("{item}", itemName))}">⋮⋮</button>
     ${!item.collectionType ? `<button type="button" class="item-action-button" data-duplicate-item="${item.baseItemId ?? item.id}">${copy().duplicateItem}</button>` : ""}
-    ${item.customItemId ? `
-      <button type="button" class="item-action-button" data-rename-item="${item.id}">${copy().renameItem}</button>
-      <button type="button" class="item-action-button item-delete-copy" data-delete-copy="${item.id}">${copy().deleteCopy}</button>
-    ` : ""}
+    ${!item.collectionType ? `<button type="button" class="item-action-button" data-open-anvil="${item.id}">${copy().openAnvilCalculator}</button>` : ""}
+    ${!item.collectionType ? `<button type="button" class="item-action-button" data-rename-item="${item.id}">${copy().renameItem}</button>` : ""}
+    ${item.customItemId ? `<button type="button" class="item-action-button item-delete-copy" data-delete-copy="${item.id}">${copy().deleteCopy}</button>` : ""}
     <button type="button" class="item-action-button" data-${isHidden ? "unhide" : "hide"}-item="${item.id}">${isHidden ? copy().unhideItem : copy().hideItem}</button>`;
   const location = language === "de" ? item.location : item.locationEn;
   const locationInfo = location ? `
@@ -1100,7 +1307,6 @@ function renderItem(item) {
       ${locationInfo}
       <div class="enchantment-list">${tasks}${upgrade}</div>
       ${choices ? `<div class="choice-list">${choices}</div>` : ""}
-      ${materials}
       ${renderRecipe(recipe)}
     </article>`;
 }
@@ -1216,12 +1422,95 @@ function renderMobCards() {
   updateProgress();
 }
 
+function renderTradeableItem(profession, item) {
+  const checked = Boolean(state[profession.id]?.tasks?.[item.id]);
+  const id = `${profession.id}-${item.id}`;
+  const name = language === "de" ? item.name : item.english;
+  const note = language === "de" ? item.noteDe : item.noteEn;
+  const direction = item.direction === "buys" ? copy().tradesBuys : copy().tradesSells;
+  return `
+    <label class="enchantment-row villager-trade-row${checked ? " is-checked" : ""}" for="${id}">
+      <input id="${id}" type="checkbox" data-item="${profession.id}" data-task="${item.id}" aria-label="${escapeHTML(`${name} — ${direction}`)}" ${checked ? "checked" : ""} />
+      <span class="custom-check" aria-hidden="true"></span>
+      <span class="trade-item-copy">
+        <span class="trade-item-name">${escapeHTML(name)}</span>
+        ${note ? `<small class="trade-note">${escapeHTML(note)}</small>` : ""}
+      </span>
+    </label>`;
+}
+
+function renderTradingCard(profession, filteredItems) {
+  const completed = getCompletedTotal(state, [profession]);
+  const total = profession.tasks.length;
+  const itemGroups = [
+    { id: "buys", label: copy().tradesBuys },
+    { id: "sells", label: copy().tradesSells },
+  ].map((group) => ({
+    ...group,
+    items: filteredItems.filter((item) => item.direction === group.id),
+  })).filter((group) => group.items.length);
+  const workstation = language === "de" ? profession.workstation : profession.workstationEn;
+  return `
+    <article class="item-card villager-profession-card${completed ? " has-enchantment" : ""}" data-profession-card="${profession.id}">
+      <div class="item-card-top">
+        <div class="item-art" data-glyph="${escapeHTML(profession.glyph)}">
+          <span class="item-fallback" aria-hidden="true">${escapeHTML(profession.glyph)}</span>
+          <img src="https://minecraft.wiki/Special:FilePath/${encodeURIComponent(profession.image)}" alt="" loading="lazy" />
+          <span class="item-glint" aria-hidden="true"></span>
+        </div>
+        <div class="item-title">
+          <span class="item-category">${escapeHTML(copy().tradesBadge)}</span>
+          <h3>${escapeHTML(language === "de" ? profession.name : profession.english)}</h3>
+          ${language === "de" ? `<span class="item-english">${escapeHTML(profession.english)}</span>` : ""}
+          <p class="profession-workstation"><span>${copy().tradesWorkstation}:</span> ${escapeHTML(workstation)}</p>
+        </div>
+        <div class="item-card-actions"><span class="item-progress">${completed}<span>/${total}</span></span></div>
+      </div>
+      <div class="item-progress-track"><span style="width:${total ? Math.round((completed / total) * 100) : 0}%"></span></div>
+      <div class="villager-trade-groups">
+        ${itemGroups.map((group) => `
+          <section class="villager-trade-group">
+            <h4>${escapeHTML(group.label)}</h4>
+            <div class="villager-trade-list">
+              ${group.items.map((item) => renderTradeableItem(profession, item)).join("")}
+            </div>
+          </section>`).join("")}
+      </div>
+    </article>`;
+}
+
+function renderTradingCards() {
+  const professions = getAvailableTradingProfessions().map((profession) => {
+    const nameText = [profession.name, profession.english, profession.workstation, profession.workstationEn].join(" ").toLocaleLowerCase("de");
+    const professionMatches = !tradesQuery || nameText.includes(tradesQuery);
+    const filteredItems = profession.tradeableItems.filter((item) => {
+      const itemText = `${item.english} ${item.name} ${item.noteEn} ${item.noteDe}`.toLocaleLowerCase("de");
+      const matchesSearch = professionMatches || itemText.includes(tradesQuery);
+      const incomplete = !state[profession.id]?.tasks?.[item.id];
+      return matchesSearch && (!tradesIncompleteOnly || incomplete);
+    });
+    return { profession, items: filteredItems };
+  }).filter((entry) => entry.items.length);
+  tradesGrid.innerHTML = professions.map(({ profession, items }) => renderTradingCard(profession, items)).join("");
+  tradesEmptyState.hidden = professions.length !== 0;
+  tradesGrid.hidden = professions.length === 0;
+  tradesGrid.querySelectorAll(".item-art img").forEach((image) => {
+    image.addEventListener("error", () => {
+      image.hidden = true;
+      image.closest(".item-art").classList.add("image-unavailable");
+    }, { once: true });
+  });
+  updateProgress();
+}
+
 function updateProgress() {
   document.querySelectorAll(".progress-panel").forEach((panel) => {
     const items = panel.dataset.progressScope === "collectibles"
       ? getActiveItems(getAvailableItems(COLLECTIBLES))
       : panel.dataset.progressScope === "mobs"
         ? MOBS
+        : panel.dataset.progressScope === "trades"
+          ? getAvailableTradingProfessions()
         : getActiveItems(getAvailableGearItems());
     const total = getTaskTotal(items);
     const completed = getCompletedTotal(state, items);
@@ -1260,7 +1549,8 @@ function updateAchievements() {
   const gearItems = getActiveItems(getAvailableGearItems());
   const collectibles = getActiveItems(getAvailableItems(COLLECTIBLES));
   const mobs = MOBS;
-  const allItems = [...gearItems, ...collectibles, ...mobs];
+  const trades = getAvailableTradingProfessions();
+  const allItems = [...gearItems, ...collectibles, ...mobs, ...trades];
   const completed = getCompletedTotal(state, allItems);
   const total = getTaskTotal(allItems);
   const percent = total ? Math.floor((completed / total) * 100) : 0;
@@ -1276,6 +1566,7 @@ function updateAchievements() {
     { items: gearItems.filter((item) => item.category === "tools"), icon: "⚒", name: copy().toolsBadge, description: copy().toolsBadgeDescription },
     { items: collectibles, icon: "♫", name: copy().collectiblesBadge, description: copy().collectiblesBadgeDescription },
     { items: mobs, icon: "♥", name: copy().mobsBadge, description: copy().mobsBadgeDescription },
+    { items: trades, icon: "♙", name: copy().tradesBadge, description: copy().tradesBadgeDescription },
     { items: allItems, icon: "✦", name: copy().completionBadge, description: copy().completionBadgeDescription },
   ];
   document.querySelector("#badge-grid").innerHTML = badges.map((badge) => {
@@ -1316,6 +1607,7 @@ function onGridChange(event) {
   renderCards();
   renderCollectibleCards();
   renderMobCards();
+  renderTradingCards();
 }
 
 function dismissUndoToast() {
@@ -1338,6 +1630,7 @@ function showUndoToast(item, inputType, field, previousValue, nextValue) {
     renderCards();
     renderCollectibleCards();
     renderMobCards();
+    renderTradingCards();
   };
   undoToastMessage.textContent = copy().undoProgress.replace("{item}", itemDisplayName(item));
   undoToastAction.textContent = copy().undoAction;
@@ -1405,18 +1698,31 @@ mobsIncompleteOnlyCheckbox.addEventListener("change", () => {
   renderMobCards();
 });
 
+tradesSearchInput.addEventListener("input", () => {
+  tradesQuery = tradesSearchInput.value.trim().toLocaleLowerCase("de");
+  renderTradingCards();
+});
+
+tradesIncompleteOnlyCheckbox.addEventListener("change", () => {
+  tradesIncompleteOnly = tradesIncompleteOnlyCheckbox.checked;
+  renderTradingCards();
+});
+
 function updatePage() {
   currentPage = location.hash === "#collectibles" ? "collectibles"
     : location.hash === "#mobs" ? "mobs"
-      : ["#planner", "#planner-tool"].includes(location.hash) ? "planner"
+      : location.hash === "#trades" ? "trades"
+        : ["#planner", "#planner-tool"].includes(location.hash) ? "planner"
         : location.hash === "#notes" ? "notes" : "enchantments";
   const collectiblesPage = currentPage === "collectibles";
   const mobsPage = currentPage === "mobs";
+  const tradesPage = currentPage === "trades";
   const plannerPage = currentPage === "planner";
   const notesPage = currentPage === "notes";
-  document.querySelector("#enchantments-page").hidden = collectiblesPage || mobsPage || plannerPage || notesPage;
+  document.querySelector("#enchantments-page").hidden = collectiblesPage || mobsPage || tradesPage || plannerPage || notesPage;
   document.querySelector("#collectibles-page").hidden = !collectiblesPage;
   document.querySelector("#mobs-page").hidden = !mobsPage;
+  document.querySelector("#trades-page").hidden = !tradesPage;
   document.querySelector("#notes-page").hidden = !notesPage;
   document.querySelector("#planner-page").hidden = !plannerPage;
   document.querySelector(".achievement-section").hidden = notesPage || plannerPage;
@@ -1445,6 +1751,7 @@ editionSelect.addEventListener("change", () => {
   saveProfile();
   renderCards();
   renderCollectibleCards();
+  renderTradingCards();
 });
 
 versionSelect.addEventListener("change", () => {
@@ -1454,11 +1761,22 @@ versionSelect.addEventListener("change", () => {
   saveProfile();
   renderCards();
   renderCollectibleCards();
+  renderTradingCards();
 });
 
 grid.addEventListener("change", onGridChange);
 collectibleGrid.addEventListener("change", onGridChange);
 mobGrid.addEventListener("change", onGridChange);
+tradesGrid.addEventListener("change", onGridChange);
+
+document.querySelector("#trades-reset-progress").addEventListener("click", () => {
+  if (!window.confirm(copy().confirmResetTrades)) return;
+  VILLAGER_PROFESSIONS.forEach((profession) => {
+    delete state[profession.id];
+  });
+  saveState();
+  renderTradingCards();
+});
 
 function onItemReset(event) {
   const button = event.target.closest("button[data-reset-item]");
@@ -1648,6 +1966,18 @@ attachItemOrdering(grid);
 attachItemOrdering(collectibleGrid);
 
 function onItemAction(event) {
+  const anvilButton = event.target.closest("button[data-open-anvil]");
+  if (anvilButton) {
+    const item = getItemById(anvilButton.dataset.openAnvil);
+    if (!item) return;
+    plannerChecklistContext = getChecklistAnvilContext(item);
+    plannerItemId = item.baseItemId ?? item.id;
+    plannerPriorWorkCount = 0;
+    renderAnvilPlanner();
+    location.hash = "#planner";
+    return;
+  }
+
   const visibilityButton = event.target.closest("button[data-hide-item], button[data-unhide-item]");
   if (visibilityButton) {
     const itemId = visibilityButton.dataset.hideItem ?? visibilityButton.dataset.unhideItem;
@@ -1698,18 +2028,26 @@ function onItemAction(event) {
 
   const renameButton = event.target.closest("button[data-rename-item]");
   if (renameButton) {
-    const item = customItems.find((entry) => entry.id === renameButton.dataset.renameItem);
-    if (!item) return;
-    const displayName = itemDisplayName(getItemById(item.id));
-    const name = window.prompt(copy().renameCopyPrompt.replace("{item}", displayName), item.customName);
+    const item = getItemById(renameButton.dataset.renameItem);
+    if (!item || item.collectionType) return;
+    const displayName = itemDisplayName(item);
+    const currentName = item.customItemId ? item.customName : itemNames[item.id] ?? "";
+    const name = window.prompt(copy().renameItemPrompt.replace("{item}", displayName), currentName);
     if (name === null) return;
     if (name.trim().length > 60) {
       showStorageNotice(copy().invalidCopyName);
       return;
     }
-    const nextCustomItems = customItems.map((entry) => entry.id === item.id ? { ...entry, customName: name.trim() } : entry);
-    if (!persistCustomItems(nextCustomItems)) return;
-    customItems = nextCustomItems;
+    if (item.customItemId) {
+      const nextCustomItems = customItems.map((entry) => entry.id === item.id ? { ...entry, customName: name.trim() } : entry);
+      if (!persistCustomItems(nextCustomItems)) return;
+      customItems = nextCustomItems;
+    } else {
+      const nextItemNames = { ...itemNames };
+      if (name.trim()) nextItemNames[item.id] = name.trim();
+      else delete nextItemNames[item.id];
+      if (!persistItemNames(nextItemNames)) return;
+    }
     renderCards();
     renderCollectibleCards();
     return;
@@ -1810,9 +2148,11 @@ resetButtons.forEach((resetButton) => resetButton.addEventListener("click", () =
   renderCards();
   renderCollectibleCards();
   renderMobCards();
+  renderTradingCards();
 }));
 
 plannerItemSelect.addEventListener("change", () => {
+  plannerChecklistContext = null;
   plannerItemId = plannerItemSelect.value;
   renderAnvilPlanner();
 });
@@ -1829,6 +2169,7 @@ function exportBackup() {
     createdAt: new Date().toISOString(),
     progress: sanitizeChecklistState(state, customItems),
     customItems: sanitizeCustomItems(customItems),
+    itemNames: sanitizeItemNames(itemNames),
     layout: sanitizeChecklistLayout({ hidden: [...hiddenItems], order: itemOrder }, customItems),
     notes: sanitizeNotes(notes),
     preferences: { language, edition, version: selectedVersion },
@@ -1843,7 +2184,7 @@ function exportBackup() {
   showStorageNotice(copy().backupExportSuccess);
 }
 
-function showBackupPreview(file, backup, progress, importedCustomItems, importedLayout, importedNotes, preferences) {
+function showBackupPreview(file, backup, progress, importedCustomItems, importedItemNames, importedLayout, importedNotes, preferences) {
   const profileItems = { edition: preferences.edition, version: preferences.version };
   const availableGear = getAvailableItems(ITEMS, profileItems);
   const sourceItems = new Map(availableGear.map((item) => [item.id, item]));
@@ -1876,7 +2217,14 @@ function showBackupPreview(file, backup, progress, importedCustomItems, imported
   document.querySelector("#backup-preview-notes").textContent = String(importedNotes.length);
   document.querySelector("#backup-preview-profile").textContent = `${editionName} · ${preferences.version}`;
   backupPreviewExportStatus.textContent = "";
-  pendingBackupImport = { progress, items: importedCustomItems, layout: importedLayout, notes: importedNotes, preferences };
+  pendingBackupImport = {
+    progress,
+    items: importedCustomItems,
+    names: importedItemNames,
+    layout: importedLayout,
+    notes: importedNotes,
+    preferences,
+  };
   backupPreviewDialog.showModal();
 }
 
@@ -1884,9 +2232,10 @@ function restorePendingBackup() {
   const imported = pendingBackupImport;
   pendingBackupImport = null;
   if (!imported) return;
-  if (!persistBackup(imported.progress, imported.items, imported.layout, imported.notes, imported.preferences)) return;
+  if (!persistBackup(imported.progress, imported.items, imported.names, imported.layout, imported.notes, imported.preferences)) return;
   state = imported.progress;
   customItems = imported.items;
+  itemNames = imported.names;
   hiddenItems = new Set(imported.layout.hidden);
   itemOrder = imported.layout.order;
   notes = imported.notes;
@@ -1901,6 +2250,7 @@ function restorePendingBackup() {
   renderCards();
   renderCollectibleCards();
   renderMobCards();
+  renderTradingCards();
   renderNotes();
   showStorageNotice(copy().backupImportSuccess);
 }
@@ -1921,10 +2271,11 @@ async function importBackup(file) {
       throw new Error(copy().backupInvalid);
     }
     const importedCustomItems = sanitizeCustomItems(backup.customItems);
+    const importedItemNames = sanitizeItemNames(backup.itemNames ?? {});
     const importedProgress = sanitizeChecklistState(backup.progress, importedCustomItems);
     const importedLayout = sanitizeChecklistLayout(backup.layout ?? { hidden: [], order: [] }, importedCustomItems);
     const importedNotes = sanitizeNotes(backup.notes ?? []);
-    showBackupPreview(file, backup, importedProgress, importedCustomItems, importedLayout, importedNotes, preferences);
+    showBackupPreview(file, backup, importedProgress, importedCustomItems, importedItemNames, importedLayout, importedNotes, preferences);
   } catch (error) {
     showStorageNotice(`${copy().backupImportError}: ${error.message}`);
   } finally {
@@ -1955,7 +2306,8 @@ document.addEventListener("keydown", (event) => {
     else if (currentPage === "planner") plannerItemSelect.focus();
     else (currentPage === "collectibles"
         ? collectibleSearchInput
-        : currentPage === "mobs" ? mobSearchInput : searchInput).focus();
+        : currentPage === "mobs" ? mobSearchInput
+          : currentPage === "trades" ? tradesSearchInput : searchInput).focus();
   }
 });
 
@@ -1967,6 +2319,7 @@ translateStaticText();
 renderCards();
 renderCollectibleCards();
 renderMobCards();
+renderTradingCards();
 noteChecklistFields.hidden = true;
 renderNotes();
 updatePage();

@@ -10,20 +10,20 @@ See [Infrastructure and accessibility](INFRASTRUCTURE.md) for the application ar
 - Reset one item's checklist without clearing progress on other items.
 - Choose between mutually exclusive enchantments, such as protection types.
 - Track when eligible diamond equipment has been upgraded to Netherite.
-- See enchantment explanations on hover or keyboard focus.
+- See enchantment explanations on hover or keyboard focus when an explanation is available.
 - View the guide's book-combination order and level costs on applicable item cards.
-- Estimate anvil costs in a dedicated planner tab, including prior-work penalties on the target item.
+- Open any gear item in the dedicated anvil planner to minimize costs for enchantments still missing from its checklist; prior-work penalties and edition-specific costs are included.
 - Flag individual Survival/Adventure anvil operations that reach the 40-level "Too Expensive!" limit.
-- Duplicate gear beside its source to track alternative enchantment choices independently, and optionally rename each copy.
+- Rename default gear items or duplicate gear to track alternative enchantment choices independently.
 - Move hidden gear and collectibles into their own tabs without deleting progress; reorder items with drag and drop or arrow keys.
-- Export and restore a JSON backup containing progress, notes, custom copies, item visibility/order, and profile preferences.
+- Export and restore a JSON backup containing progress, notes, custom copies and names, item visibility/order, and profile preferences.
 - Switch between separate Enchantments and Collectibles pages, with independent filters and progress.
 - Track all current smithing templates and music discs, including where to find them.
 - Track 27 breedable mobs with breeding food, offspring, and special conditions on a dedicated Mobs page.
+- Plan villager trading halls with checklists of unique items each of the 13 workstation-based professions buys or offers.
 - Filter each checklist to incomplete entries, undo recent checkbox changes, and preview backup contents before replacing saved data.
 - Create dated notes with names, descriptions, optional checklists, completion dates, and a dedicated Hidden tab.
 - Choose Java or Bedrock release profiles from 1.16/1.16.0 to 1.21.11/1.21.130; unavailable items and enchantments are filtered by edition and introduction version.
-- Check off crafting ingredients and Netherite smithing materials per item.
 - Earn set badges and 25%, 50%, 75%, and 100% checklist milestones.
 - Use the in-app glossary to look up Minecraft checklist terminology.
 - Restore hidden items and notes from their Hidden tabs without losing progress.
@@ -38,9 +38,11 @@ Collectible locations and anvil level limits are included in the app.
 
 Open the **Mobs** page to track breedable mobs. Each entry lists the food needed to breed them, their offspring, and special conditions such as taming, trust, nearby plants, or egg hatching. The list follows the [Minecraft Wiki breeding guide](https://minecraft.wiki/w/Breeding); for example, horses and donkeys can produce a mule, while mules themselves are not breedable.
 
+Open the **Trading hall** page to check off unique items each workstation-based villager profession buys or offers, without trade levels, prices, or quantities. Librarian books are listed by enchantment at their maximum level (level I is omitted, and actual offers can be lower), and cartographer maps by possible target. The list follows the [Minecraft Wiki trading guide](https://minecraft.wiki/w/Trading).
+
 Open the **Notes** page to add a note with a name, automatically recorded creation date, and description. Enable **Create a checklist from this note** and enter one task per line to track its subtasks independently. Completing a note automatically records the current date; it can be reopened or moved to the Hidden tab.
 
-Hidden gear and collectibles appear in their own tabs and can be restored at any time. Original items cannot be deleted; gear copies can be renamed, hidden, and deleted. Copies keep separate enchantment progress from the original.
+Hidden gear and collectibles appear in their own tabs and can be restored at any time. Default gear can be renamed without affecting its checklist progress; clearing its custom name restores the localized name. Gear copies can also be renamed, hidden, and deleted, and keep separate enchantment progress from the original.
 
 The footer identifies the project as **Collectible Minecraft Companion (CMC)** and includes this disclaimer: “NOT AN OFFICIAL MINECRAFT SERVICE. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.”
 

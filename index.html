@@ -21,6 +21,7 @@
           <a class="site-nav-link" href="#enchantments" data-i18n="navEnchantments">Enchantments</a>
           <a class="site-nav-link" href="#collectibles" data-i18n="navCollectibles">Collectibles</a>
           <a class="site-nav-link" href="#mobs" data-i18n="navMobs">Mobs</a>
+          <a class="site-nav-link" href="#trades" data-i18n="navTrades">Trading hall</a>
           <a class="site-nav-link" href="#planner" data-i18n="navPlanner">Anvil planner</a>
           <a class="site-nav-link" href="#notes" data-i18n="navNotes">Notes</a>
         </nav>
@@ -242,6 +243,67 @@
             </div>
             <div id="mobs-grid" class="items-grid"></div>
             <p id="mobs-empty-state" class="empty-state" role="status" hidden data-i18n="mobsIncompleteEmptyState">Every matching mob is collected.</p>
+          </section>
+        </div>
+
+        <div id="trades-page" class="site-page" hidden>
+          <section class="hero trades-hero" aria-labelledby="trades-title">
+            <div class="hero-copy">
+              <p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="tradesEyebrow">PLAN YOUR VILLAGER HALL</span></p>
+              <h1 id="trades-title" data-i18n-html="tradesTitle">Build your<br /><span>trading hall.</span></h1>
+              <p class="hero-description" data-i18n="tradesDescription">See every item each villager profession can buy or offer. Check off the items you plan to include in your trading hall.</p>
+              <a class="hero-link" href="#trades-checklist"><span data-i18n="heroLink">Jump to checklist</span><span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="hero-art trades-hero-art" aria-hidden="true">
+              <div class="orbit orbit-one"></div>
+              <div class="orbit orbit-two"></div>
+              <div class="hero-glow"></div>
+              <div class="floating-rune rune-one">⬟</div>
+              <div class="floating-rune rune-two">✦</div>
+              <div class="trades-hero-icon">🏘</div>
+            </div>
+            <div class="hero-footnote"><span>04</span> <span data-i18n="navTrades">TRADING HALL</span><span class="footnote-divider"></span><span data-i18n="tradesEyebrow">PLAN YOUR VILLAGER HALL</span></div>
+          </section>
+
+          <section class="progress-panel" data-progress-scope="trades" aria-label="Checklist progress">
+            <div class="progress-heading">
+              <div>
+                <p class="eyebrow" data-i18n="progressLabel">PAGE PROGRESS</p>
+                <p class="progress-caption" data-i18n="tradesProgressCaption">Track the items your hall can buy or sell.</p>
+              </div>
+              <div class="progress-count"><strong class="progress-count-number">0 / 0</strong><span data-i18n="checkedLabel">checked</span></div>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill"></span></div>
+            <div class="progress-meta"><span class="progress-percent">0% complete</span><button id="trades-reset-progress" class="text-button" type="button" data-i18n="resetTrades">Reset trades</button></div>
+          </section>
+
+          <section id="trades-checklist" class="checklist-section" aria-labelledby="trades-checklist-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="tradesChecklistEyebrow">TRADEABLE ITEMS</span></p>
+                <h2 id="trades-checklist-title" data-i18n="tradesChecklistTitle">Tradeable items by profession</h2>
+              </div>
+              <div class="checklist-filters">
+                <label class="search-box">
+                  <span class="search-icon" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="tradesSearchLabel">Search professions or tradeable items</span>
+                  <input id="trades-search-input" type="search" placeholder="Search professions or items..." autocomplete="off" />
+                  <kbd>/</kbd>
+                </label>
+              </div>
+            </div>
+            <div class="guide-note">
+              <p data-i18n="tradesGuideNote">Each item is listed once per profession. Books show their highest enchantment level; actual offers may be lower. Emerald currency, profession levels, and quantities are omitted.</p>
+              <p><span data-i18n="tradesSourceLabel">Trade list based on</span> <a href="https://minecraft.wiki/w/Trading" target="_blank" rel="noreferrer">Minecraft Wiki: Trading</a>.</p>
+            </div>
+            <div class="item-filter-bar">
+              <label class="incomplete-filter">
+                <input id="trades-incomplete-only" type="checkbox" />
+                <span data-i18n="incompleteOnly">Show incomplete items only</span>
+              </label>
+            </div>
+            <div id="trades-grid" class="items-grid" aria-live="polite"></div>
+            <p id="trades-empty-state" class="empty-state" role="status" hidden data-i18n="tradesEmptyState">No trade offers match these filters.</p>
           </section>
         </div>
 

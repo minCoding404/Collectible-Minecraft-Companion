@@ -1,3 +1,12 @@
+import {
+  buildTradeableItems,
+  getTradeableEnchantments,
+  VILLAGER_PROFESSIONS as RAW_VILLAGER_PROFESSIONS,
+  VILLAGER_TRADE_LEVELS,
+} from "./villager-trades.js";
+
+export { buildTradeableItems, getTradeableEnchantments, VILLAGER_TRADE_LEVELS };
+
 export const ENCHANTMENT_INFO = {
   "Mending": "Repariert den Gegenstand mit eingesammelten Erfahrungspunkten.",
   "Unbreaking III": "Lässt Haltbarkeit beim Benutzen häufiger unangetastet und verlängert so die Lebensdauer.",
@@ -403,7 +412,7 @@ export const ITEMS = [
         id: "throwing",
         label: "Wurfverzauberung",
         options: [
-          { id: "loyalty-channeling", name: "Treue III + Entladung", english: "Loyalty III + Channeling" },
+          { id: "loyalty-channeling", name: "Treue III + Entladung", english: "Loyalty III + Channeling", enchantmentIds: ["loyalty", "channeling"] },
           { id: "riptide", name: "Sog III", english: "Riptide III" },
         ],
       },
@@ -711,7 +720,18 @@ export const MOBS = [
   makeBreedableMob("villager", "Dorfbewohner", "Villager", "EntitySprite_villager.png", "Brot, Karotten, Kartoffeln oder Rote Bete", "Bread, carrots, potatoes, or beetroot", "Dorfbewohnerbaby", "Baby villager", "Beide Dorfbewohner benötigen ausreichend Nahrung (je 3 Brot oder 12 Karotten/Kartoffeln/Rote Bete) und ein freies gültiges Bett.", "Both villagers need enough food (3 bread or 12 carrots/potatoes/beetroot each) and a valid unclaimed bed."),
 ];
 
-export const ALL_ITEMS = [...ITEMS, ...COLLECTIBLES, ...MOBS];
+const BOOK_ENCHANTMENTS = getTradeableEnchantments(ITEMS);
+
+export const VILLAGER_PROFESSIONS = RAW_VILLAGER_PROFESSIONS.map((profession) => {
+  const tradeableItems = buildTradeableItems(profession, profession.trades, BOOK_ENCHANTMENTS);
+  return {
+    ...profession,
+    tradeableItems,
+    tasks: tradeableItems.map(({ id, name, english }) => ({ id, name, english })),
+  };
+});
+
+export const ALL_ITEMS = [...ITEMS, ...COLLECTIBLES, ...MOBS, ...VILLAGER_PROFESSIONS];
 
 export function getAdjustedRecipe(recipe, previousWorkCount = 0) {
   if (!Number.isInteger(previousWorkCount) || previousWorkCount < 0 || previousWorkCount > 5) {
@@ -743,6 +763,162 @@ export function getAdjustedRecipe(recipe, previousWorkCount = 0) {
   };
 }
 
+// Edition-specific anvil multipliers from the Minecraft Wiki's anvil mechanics table.
+const ANVIL_ENCHANTMENT_COSTS = {
+  "aqua-affinity": { level: 1, java: 4, bedrock: 2 },
+  "bane-of-arthropods": { level: 5, java: 2, bedrock: 1 },
+  "blast-protection": { level: 4, java: 4, bedrock: 2 },
+  breach: { level: 4, java: 4, bedrock: 2 },
+  channeling: { level: 1, java: 8, bedrock: 4 },
+  density: { level: 5, java: 2, bedrock: 1 },
+  "depth-strider": { level: 3, java: 4, bedrock: 2 },
+  efficiency: { level: 5, java: 1, bedrock: 1 },
+  "feather-falling": { level: 4, java: 2, bedrock: 1 },
+  "fire-aspect": { level: 2, java: 4, bedrock: 2 },
+  flame: { level: 1, java: 4, bedrock: 2 },
+  "fire-protection": { level: 4, java: 2, bedrock: 1 },
+  fortune: { level: 3, java: 4, bedrock: 2 },
+  "frost-walker": { level: 2, java: 4, bedrock: 2 },
+  impaling: { level: 5, java: 4, bedrock: 2 },
+  infinity: { level: 1, java: 8, bedrock: 4 },
+  knockback: { level: 2, java: 2, bedrock: 1 },
+  looting: { level: 3, java: 4, bedrock: 2 },
+  loyalty: { level: 3, java: 1, bedrock: 1 },
+  "luck-of-the-sea": { level: 3, java: 4, bedrock: 2 },
+  lure: { level: 3, java: 4, bedrock: 2 },
+  mending: { level: 1, java: 4, bedrock: 2 },
+  multishot: { level: 1, java: 4, bedrock: 2 },
+  "projectile-protection": { level: 4, java: 2, bedrock: 1 },
+  piercing: { level: 4, java: 1, bedrock: 1 },
+  power: { level: 5, java: 1, bedrock: 1 },
+  protection: { level: 4, java: 1, bedrock: 1 },
+  punch: { level: 2, java: 4, bedrock: 2 },
+  "quick-charge": { level: 3, java: 2, bedrock: 1 },
+  respiration: { level: 3, java: 4, bedrock: 2 },
+  riptide: { level: 3, java: 4, bedrock: 2 },
+  sharpness: { level: 5, java: 1, bedrock: 1 },
+  "silk-touch": { level: 1, java: 8, bedrock: 4 },
+  smite: { level: 5, java: 2, bedrock: 1 },
+  "soul-speed": { level: 3, java: 8, bedrock: 4 },
+  "swift-sneak": { level: 3, java: 8, bedrock: 4 },
+  "sweeping-edge": { level: 3, java: 4, bedrock: 2 },
+  thorns: { level: 3, java: 8, bedrock: 4 },
+  unbreaking: { level: 3, java: 2, bedrock: 1 },
+  "wind-burst": { level: 3, java: 4, bedrock: 2 },
+  lunge: { level: 3, java: 2, bedrock: 1 },
+};
+
+function priorWorkPenalty(priorUses) {
+  return 2 ** priorUses - 1;
+}
+
+function compareAnvilPlans(candidate, current) {
+  return !current
+    || candidate.tooExpensiveCount < current.tooExpensiveCount
+    || (candidate.tooExpensiveCount === current.tooExpensiveCount && candidate.totalLevels < current.totalLevels)
+    || (candidate.tooExpensiveCount === current.tooExpensiveCount
+      && candidate.totalLevels === current.totalLevels
+      && candidate.steps.length < current.steps.length);
+}
+
+export function getCheapestAnvilPlan(enchantmentIds, {
+  appliedIds = [],
+  edition = "java",
+  priorWorkCount = 0,
+} = {}) {
+  if (!Array.isArray(enchantmentIds) || !enchantmentIds.every((id) => typeof id === "string")) {
+    throw new TypeError("Enchantment IDs must be an array of strings.");
+  }
+  if (!Array.isArray(appliedIds) || !appliedIds.every((id) => typeof id === "string")) {
+    throw new TypeError("Applied enchantment IDs must be an array of strings.");
+  }
+  if (!["java", "bedrock"].includes(edition)) throw new TypeError("Edition must be java or bedrock.");
+  if (!Number.isInteger(priorWorkCount) || priorWorkCount < 0 || priorWorkCount > 5) {
+    throw new RangeError("Previous anvil work must be an integer from 0 to 5.");
+  }
+
+  const applied = new Set(appliedIds);
+  const neededIds = [...new Set(enchantmentIds)].filter((id) => !applied.has(id));
+  const unknownIds = neededIds.filter((id) => !ANVIL_ENCHANTMENT_COSTS[id]);
+  if (unknownIds.length) throw new RangeError(`Unknown anvil enchantment cost: ${unknownIds.join(", ")}.`);
+  if (neededIds.length > 10) throw new RangeError("An anvil plan cannot contain more than 10 missing enchantments.");
+  if (!neededIds.length) return { neededIds, steps: [], totalLevels: 0, tooExpensiveCount: 0 };
+
+  const fullMask = (1 << neededIds.length) - 1;
+  const idsForMask = (mask) => neededIds.filter((_, index) => mask & (1 << index));
+  // Enchanted books contribute half their multiplier, rounded up, per enchantment level.
+  const enchantmentBookCost = (mask) => idsForMask(mask).reduce((total, id) => {
+    const multiplier = ANVIL_ENCHANTMENT_COSTS[id][edition];
+    return total + Math.max(1, Math.ceil(multiplier / 2))
+      * ANVIL_ENCHANTMENT_COSTS[id].level;
+  }, 0);
+
+  const bookPlans = new Map();
+  for (let mask = 1; mask <= fullMask; mask += 1) {
+    const plans = new Map();
+    if ((mask & (mask - 1)) === 0) {
+      plans.set(0, { uses: 0, totalLevels: 0, tooExpensiveCount: 0, steps: [] });
+    } else {
+      for (let leftMask = (mask - 1) & mask; leftMask; leftMask = (leftMask - 1) & mask) {
+        const rightMask = mask ^ leftMask;
+        if (!rightMask || leftMask > rightMask) continue;
+        for (const [targetMask, sacrificeMask] of [[leftMask, rightMask], [rightMask, leftMask]]) {
+          for (const target of bookPlans.get(targetMask).values()) {
+            for (const sacrifice of bookPlans.get(sacrificeMask).values()) {
+              const cost = priorWorkPenalty(target.uses) + priorWorkPenalty(sacrifice.uses)
+                + enchantmentBookCost(sacrificeMask);
+              const uses = Math.max(target.uses, sacrifice.uses) + 1;
+              const candidate = {
+                uses,
+                totalLevels: target.totalLevels + sacrifice.totalLevels + cost,
+                tooExpensiveCount: target.tooExpensiveCount + sacrifice.tooExpensiveCount + Number(cost >= 40),
+                steps: [
+                  ...target.steps,
+                  ...sacrifice.steps,
+                  { type: "combine-books", targetIds: idsForMask(targetMask), sacrificeIds: idsForMask(sacrificeMask), cost },
+                ],
+              };
+              if (compareAnvilPlans(candidate, plans.get(uses))) plans.set(uses, candidate);
+            }
+          }
+        }
+      }
+    }
+    bookPlans.set(mask, plans);
+  }
+
+  const itemPlans = new Map();
+  function planItemApplications(completedMask, itemUses) {
+    if (completedMask === fullMask) return { totalLevels: 0, tooExpensiveCount: 0, steps: [] };
+    const key = `${completedMask}:${itemUses}`;
+    if (itemPlans.has(key)) return itemPlans.get(key);
+    let best = null;
+    const remainingMask = fullMask ^ completedMask;
+    for (let batchMask = remainingMask; batchMask; batchMask = (batchMask - 1) & remainingMask) {
+      const afterBatch = completedMask | batchMask;
+      for (const book of bookPlans.get(batchMask).values()) {
+        const cost = priorWorkPenalty(itemUses) + priorWorkPenalty(book.uses) + enchantmentBookCost(batchMask);
+        const following = planItemApplications(afterBatch, itemUses + 1);
+        const candidate = {
+          totalLevels: book.totalLevels + cost + following.totalLevels,
+          tooExpensiveCount: book.tooExpensiveCount + Number(cost >= 40) + following.tooExpensiveCount,
+          steps: [
+            ...book.steps,
+            { type: "apply-book", enchantmentIds: idsForMask(batchMask), itemPriorUses: itemUses, cost },
+            ...following.steps,
+          ],
+        };
+        if (compareAnvilPlans(candidate, best)) best = candidate;
+      }
+    }
+    itemPlans.set(key, best);
+    return best;
+  }
+
+  const plan = planItemApplications(0, priorWorkCount);
+  return { neededIds, steps: plan.steps, totalLevels: plan.totalLevels, tooExpensiveCount: plan.tooExpensiveCount };
+}
+
 export function sanitizeCustomItems(value) {
   if (!Array.isArray(value)) throw new TypeError("Custom items must be an array.");
   const ids = new Set();
@@ -767,6 +943,21 @@ export function sanitizeCustomItems(value) {
     copyNumbers.add(copyKey);
     return { id: entry.id, sourceId: entry.sourceId, copyNumber: entry.copyNumber, customName: customName.trim() };
   });
+}
+
+export function sanitizeItemNames(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new TypeError("Item names must be an object.");
+  }
+  const validIds = new Set(ITEMS.map((item) => item.id));
+  return Object.fromEntries(Object.entries(value).flatMap(([id, name]) => {
+    if (!validIds.has(id)) return [];
+    if (typeof name !== "string" || name.length > 60) {
+      throw new TypeError("Item names must be strings of 60 characters or fewer.");
+    }
+    const trimmed = name.trim();
+    return trimmed ? [[id, trimmed]] : [];
+  }));
 }
 
 function isValidNoteDate(value) {
@@ -1137,10 +1328,9 @@ export const CATEGORIES_EN = {
 };
 
 export function getTaskTotal(items = ALL_ITEMS) {
-  return items.reduce((total, item) => {
-    const materials = item.materials ?? MATERIALS[item.id] ?? [];
-    return total + item.tasks.length + (item.choices?.length ?? 0) + Number(Boolean(item.netheriteUpgrade)) + materials.length;
-  }, 0);
+  return items.reduce((total, item) => (
+    total + item.tasks.length + (item.choices?.length ?? 0) + Number(Boolean(item.netheriteUpgrade))
+  ), 0);
 }
 
 export function getCompletedTotal(state, items = ALL_ITEMS) {
@@ -1149,9 +1339,7 @@ export function getCompletedTotal(state, items = ALL_ITEMS) {
     const checked = item.tasks.filter((task) => saved.tasks?.[task.id]).length;
     const chosen = item.choices?.filter((choice) => Boolean(saved.choices?.[choice.id])).length ?? 0;
     const netheriteUpgrade = item.netheriteUpgrade && saved.tasks?.["netherite-upgrade"] ? 1 : 0;
-    const materials = item.materials ?? MATERIALS[item.id] ?? [];
-    const checkedMaterials = materials.filter((material) => saved.tasks?.[`material-${material.id}`]).length;
-    return total + checked + chosen + netheriteUpgrade + checkedMaterials;
+    return total + checked + chosen + netheriteUpgrade;
   }, 0);
 }
 

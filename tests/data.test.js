@@ -10,6 +10,8 @@ import {
   COLLECTIBLES,
   ITEMS,
   MOBS,
+  VILLAGER_PROFESSIONS,
+  VILLAGER_TRADE_LEVELS,
   ITEM_MIN_VERSIONS,
   TASK_MIN_VERSIONS,
   COLLECTIBLE_MIN_VERSIONS,
@@ -20,12 +22,14 @@ import {
   SUPPORTED_VERSIONS,
   VERSION_PROFILES,
   getAdjustedRecipe,
+  getCheapestAnvilPlan,
   getCompletedTotal,
   getTaskTotal,
   resetItemState,
   sanitizeChecklistLayout,
   sanitizeChecklistState,
   sanitizeCustomItems,
+  sanitizeItemNames,
   sanitizeNotes,
 } from "../data.js";
 
@@ -45,8 +49,9 @@ test("collectible checklists cover every current smithing template and music dis
   assert.equal(SMITHING_TEMPLATES.length, 19);
   assert.equal(MUSIC_DISCS.length, 22);
   assert.equal(COLLECTIBLES.length, 41);
-  assert.equal(ALL_ITEMS.length, 90);
-  assert.equal(getTaskTotal(), 227);
+  assert.equal(ALL_ITEMS.length, ITEMS.length + COLLECTIBLES.length + MOBS.length + VILLAGER_PROFESSIONS.length);
+  const tradingItemCount = VILLAGER_PROFESSIONS.reduce((total, profession) => total + profession.tasks.length, 0);
+  assert.equal(getTaskTotal(), 169 + tradingItemCount);
   assert.equal(new Set(COLLECTIBLES.map((item) => item.id)).size, COLLECTIBLES.length);
   assert.equal(COLLECTIBLES.filter((item) => item.collectionType === "templates").length, 19);
   assert.equal(COLLECTIBLES.filter((item) => item.collectionType === "music").length, 22);
@@ -56,6 +61,54 @@ test("collectible checklists cover every current smithing template and music dis
     assert.equal("sourceUrl" in item, false, `${item.id} should not expose an external source link`);
     assert.equal(item.tasks.length, 1, `${item.id} should have one collection checkbox`);
   }
+});
+
+test("the villager trading checklist covers tradeable items and preserves item progress", () => {
+  assert.equal(VILLAGER_PROFESSIONS.length, 13);
+  assert.equal(new Set(VILLAGER_PROFESSIONS.map((profession) => profession.id)).size, 13);
+  assert.deepEqual(VILLAGER_TRADE_LEVELS.map((level) => level.id), ["novice", "apprentice", "journeyman", "expert", "master"]);
+  const allTrades = VILLAGER_PROFESSIONS.flatMap((profession) => profession.trades);
+  assert.equal(allTrades.length, 183);
+  const tradeableItemKeys = VILLAGER_PROFESSIONS.flatMap((profession) => profession.tradeableItems.map((item) => `${profession.id}/${item.id}`));
+  assert.equal(new Set(tradeableItemKeys).size, tradeableItemKeys.length);
+  for (const profession of VILLAGER_PROFESSIONS) {
+    assert.ok(profession.workstation && profession.workstationEn, `Missing workstation for ${profession.id}`);
+    assert.ok(profession.image && profession.glyph, `Missing artwork for ${profession.id}`);
+    assert.deepEqual(profession.tasks.map((task) => task.id), profession.tradeableItems.map((item) => item.id));
+    assert.ok(profession.tradeableItems.every((item) => item.name && item.english), `Missing tradeable item names for ${profession.id}`);
+    assert.ok(profession.tradeableItems.every((item) => !/[\d×]/u.test(item.english)), `Quantity included for ${profession.id}`);
+    for (const trade of profession.trades) {
+      assert.ok(trade.buy && trade.buyDe && trade.sell && trade.sellDe, `Missing trade labels for ${profession.id}/${trade.id}`);
+      assert.ok(VILLAGER_TRADE_LEVELS.some((level) => level.id === trade.level), `Unknown level for ${profession.id}/${trade.id}`);
+    }
+    assert.deepEqual([...new Set(VILLAGER_PROFESSIONS.flatMap((profession) => profession.tradeableItems.map((item) => item.direction)))].sort(), ["buys", "sells"]);
+  }
+  const cartographer = VILLAGER_PROFESSIONS.find((profession) => profession.id === "villager-cartographer");
+  const cartographerMaps = new Set(cartographer.tradeableItems.map((item) => item.english));
+  for (const map of [
+    "Empty Map", "Desert Village Map", "Jungle Pyramid Map", "Plains Village Map", "Savanna Village Map",
+    "Snowy Village Map", "Swamp Hut Map", "Taiga Village Map", "Ocean Monument Map",
+    "Buried Trial Chambers Map", "Woodland Mansion Map",
+  ]) {
+    assert.ok(cartographerMaps.has(map), `Cartographer is missing ${map}`);
+  }
+  const librarian = VILLAGER_PROFESSIONS.find((profession) => profession.id === "villager-librarian");
+  const librarianItems = new Set(librarian.tradeableItems.map((item) => item.english));
+  assert.ok(librarianItems.has("Enchanted Book — Mending"));
+  assert.ok(librarianItems.has("Enchanted Book — Curse of Binding"));
+  assert.ok(librarianItems.has("Enchanted Book — Curse of Vanishing"));
+  assert.ok(librarianItems.has("Enchanted Book — Channeling"));
+  assert.equal(librarianItems.has("Enchanted Book — Mending I"), false);
+  assert.ok(librarianItems.has("Enchanted Book — Protection IV"));
+  assert.ok(librarianItems.has("Enchanted Book — Sharpness V"));
+  assert.equal(librarianItems.has("Enchanted Book"), false);
+  for (const enchantment of ["Soul Speed III", "Swift Sneak III", "Wind Burst III"]) {
+    assert.equal(librarianItems.has(`Enchanted Book — ${enchantment}`), false);
+  }
+  assert.ok(librarian.tradeableItems.every((item) => item.english !== "Emerald"));
+  const cartographerTrade = cartographer.tradeableItems.find((item) => item.english === "Buried Trial Chambers Map");
+  const progress = sanitizeChecklistState({ [cartographer.id]: { tasks: { [cartographerTrade.id]: true } } });
+  assert.equal(getCompletedTotal(progress, [cartographer]), 1);
 });
 
 test("the breeding checklist covers every supported breedable mob with food and offspring details", () => {
@@ -79,7 +132,7 @@ test("the breeding checklist covers every supported breedable mob with food and 
   assert.equal(getCompletedTotal(progress, MOBS), 1);
 });
 
-test("materials cover craftable gear and Netherite smithing requirements", () => {
+test("legacy material data stays valid without contributing to checklist progress", () => {
   assert.equal(Object.values(MATERIALS).flat().length, 58);
   for (const [itemId, materials] of Object.entries(MATERIALS)) {
     assert.ok(ITEMS.some((item) => item.id === itemId), `Unknown material recipe item ${itemId}`);
@@ -93,7 +146,7 @@ test("materials cover craftable gear and Netherite smithing requirements", () =>
     assert.ok(materialIds.includes("upgrade-template"), `${item.id} needs a Netherite Upgrade template`);
   }
   const checkedMaterials = { helmet: { tasks: { "material-diamonds": true, "material-netherite-ingot": true } } };
-  assert.equal(getCompletedTotal(checkedMaterials, [ITEMS.find((item) => item.id === "helmet")]), 2);
+  assert.equal(getCompletedTotal(checkedMaterials, [ITEMS.find((item) => item.id === "helmet")]), 0);
 });
 
 test("version compatibility metadata covers the available profile choices", () => {
@@ -162,7 +215,7 @@ test("category labels, choice labels, and book steps have English translations",
 
 test("progress counts checked enchantments and one selected option per exclusive group", () => {
   const item = ITEMS.find((entry) => entry.id === "boots");
-  assert.equal(getTaskTotal([item]), item.tasks.length + item.choices.length + MATERIALS.boots.length + 1);
+  assert.equal(getTaskTotal([item]), item.tasks.length + item.choices.length + 1);
   assert.equal(getCompletedTotal({
     boots: { tasks: { mending: true, "feather-falling": true }, choices: { protection: "protection", movement: "depth-strider" } },
   }, [item]), 4);
@@ -173,7 +226,7 @@ test("diamond-tier equipment can track a Netherite upgrade", () => {
   const upgradeableItems = ITEMS.filter((item) => item.netheriteUpgrade);
   assert.deepEqual(upgradeableItems.map((item) => item.id), upgradeableIds);
   assert.equal(getTaskTotal(upgradeableItems), upgradeableItems.reduce(
-    (total, item) => total + item.tasks.length + (item.choices?.length ?? 0) + 1 + MATERIALS[item.id].length,
+    (total, item) => total + item.tasks.length + (item.choices?.length ?? 0) + 1,
     0,
   ));
   const completedState = Object.fromEntries(upgradeableIds.map((id) => [id, { tasks: { "netherite-upgrade": true } }]));
@@ -219,6 +272,58 @@ test("the anvil planner adds the target item's prior-work penalty to each item a
   assert.throws(() => getAdjustedRecipe(helmet, 6), RangeError);
 });
 
+test("the checklist-based anvil planner excludes applied enchantments and matches guide totals", () => {
+  const guideExamples = {
+    helmet: ["mending", "unbreaking", "respiration", "aqua-affinity", "protection"],
+    chestplate: ["mending", "unbreaking", "protection"],
+    leggings: ["mending", "unbreaking", "swift-sneak", "protection"],
+    boots: ["mending", "unbreaking", "feather-falling", "protection", "depth-strider"],
+    sword: ["unbreaking", "mending", "sweeping-edge", "looting", "fire-aspect", "knockback", "sharpness"],
+    bow: ["power", "unbreaking", "flame", "punch", "infinity"],
+    elytra: ["unbreaking", "mending"],
+  };
+  for (const [itemId, enchantmentIds] of Object.entries(guideExamples)) {
+    const plan = getCheapestAnvilPlan(enchantmentIds);
+    assert.equal(plan.totalLevels, RECIPES.find((recipe) => recipe.itemId === itemId).levels, itemId);
+    assert.ok(plan.steps.every((step) => step.cost < 40), itemId);
+  }
+  assert.deepEqual(getCheapestAnvilPlan(guideExamples.helmet).neededIds, guideExamples.helmet);
+
+  const remaining = getCheapestAnvilPlan(
+    ["mending", "unbreaking"],
+    { appliedIds: ["mending"] },
+  );
+  assert.deepEqual(remaining.neededIds, ["unbreaking"]);
+  assert.equal(remaining.totalLevels, 3);
+  assert.equal(getCheapestAnvilPlan(["mending"], { edition: "java" }).totalLevels, 2);
+  assert.equal(getCheapestAnvilPlan(["mending"], { edition: "bedrock" }).totalLevels, 1);
+  const expensive = getCheapestAnvilPlan(["thorns"], { priorWorkCount: 5 });
+  assert.equal(expensive.totalLevels, 43);
+  assert.equal(expensive.tooExpensiveCount, 1);
+  assert.deepEqual(getCheapestAnvilPlan(["unbreaking"], { appliedIds: ["unbreaking"] }), {
+    neededIds: [],
+    steps: [],
+    totalLevels: 0,
+    tooExpensiveCount: 0,
+  });
+});
+
+test("the anvil planner accounts for composite checklist choices and every enchantment cost", () => {
+  const tridentChoice = ITEMS.find((item) => item.id === "trident")
+    .choices.find((choice) => choice.id === "throwing")
+    .options.find((option) => option.id === "loyalty-channeling");
+  assert.deepEqual(tridentChoice.enchantmentIds, ["loyalty", "channeling"]);
+  assert.equal(getCheapestAnvilPlan(tridentChoice.enchantmentIds).totalLevels, 8);
+
+  const enchantmentIds = new Set(ITEMS.flatMap((item) => [
+    ...item.tasks.map((task) => task.id),
+    ...(item.choices ?? []).flatMap((choice) => choice.options.flatMap((option) => option.enchantmentIds ?? [option.id])),
+  ]));
+  for (const id of enchantmentIds) {
+    assert.doesNotThrow(() => getCheapestAnvilPlan([id]), `Missing anvil cost for ${id}`);
+  }
+});
+
 test("backup sanitization preserves valid duplicate progress and drops unknown checklist data", () => {
   const customItems = [{
     id: "custom-item-1",
@@ -243,6 +348,17 @@ test("backup sanitization preserves valid duplicate progress and drops unknown c
     choices: { movement: "frost-walker" },
   });
   assert.throws(() => sanitizeCustomItems([{ ...customItems[0] }, { ...customItems[0] }]), TypeError);
+});
+
+test("item name overrides are trimmed, limited to gear, and omit blank or unknown names", () => {
+  assert.deepEqual(sanitizeItemNames({
+    helmet: "  Cloud Helm  ",
+    sword: "  ",
+    "mob-cow": "Not gear",
+    unknown: "Unknown",
+  }), { helmet: "Cloud Helm" });
+  assert.throws(() => sanitizeItemNames({ boots: 123 }), TypeError);
+  assert.throws(() => sanitizeItemNames({ boots: "x".repeat(61) }), TypeError);
 });
 
 test("layout sanitization keeps valid hidden and ordered ids without duplicates", () => {
