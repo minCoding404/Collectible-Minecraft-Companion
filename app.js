@@ -283,6 +283,7 @@ const UI_COPY = {
     resetItem: "Reset",
     resetItemLabel: "Reset {item} progress",
     foundAt: "FOUND AT",
+    duplicateWithLabel: "DUPLICATE WITH",
     glossaryTitle: "Glossary",
     glossaryEnchantmentTerm: "Enchantment",
     glossaryEnchantmentDefinition: "A special effect applied to gear, usually with an enchanting table or an enchanted book and an anvil.",
@@ -508,6 +509,7 @@ const UI_COPY = {
     resetItem: "Zurücksetzen",
     resetItemLabel: "Fortschritt für {item} zurücksetzen",
     foundAt: "FUNDORT",
+    duplicateWithLabel: "DUPLIZIEREN MIT",
     glossaryTitle: "Glossar",
     glossaryEnchantmentTerm: "Verzauberung",
     glossaryEnchantmentDefinition: "Ein besonderer Effekt für Ausrüstung, meist angewendet am Zaubertisch oder mit einem verzauberten Buch und Amboss.",
@@ -1284,6 +1286,12 @@ function renderItem(item) {
         <span class="location-label">${copy().foundAt}</span>
         <p>${escapeHTML(location)}</p>
       </div>` : "";
+  const duplicateWith = language === "de" ? item.duplicateWith : item.duplicateWithEn;
+  const duplicationInfo = duplicateWith ? `
+      <div class="item-location item-duplication">
+        <span class="location-label">${copy().duplicateWithLabel}</span>
+        <p>${escapeHTML(duplicateWith)}</p>
+      </div>` : "";
   return `
     <article class="item-card${progress > 0 ? " has-enchantment" : ""}${isHidden ? " is-hidden" : ""}" data-item-card="${item.id}"${item.customItemId ? ' data-item-copy="true"' : ""}>
       <div class="item-card-top">
@@ -1305,6 +1313,7 @@ function renderItem(item) {
       <div class="item-custom-actions">${itemActions}</div>
       <div class="item-progress-track"><span style="width:${progress}%"></span></div>
       ${locationInfo}
+      ${duplicationInfo}
       <div class="enchantment-list">${tasks}${upgrade}</div>
       ${choices ? `<div class="choice-list">${choices}</div>` : ""}
       ${renderRecipe(recipe)}

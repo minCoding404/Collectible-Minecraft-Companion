@@ -580,7 +580,7 @@ export const ITEMS = [
   },
 ];
 
-function makeCollectible({ id, name, english, image, glyph, collectionType, location, locationEn }) {
+function makeCollectible({ id, name, english, image, glyph, collectionType, location, locationEn, duplicateWith, duplicateWithEn }) {
   return {
     id,
     name,
@@ -592,10 +592,34 @@ function makeCollectible({ id, name, english, image, glyph, collectionType, loca
     tasks: [{ id: "collected", name: "Gesammelt", english: "Collected" }],
     location,
     locationEn,
+    duplicateWith,
+    duplicateWithEn,
   };
 }
 
+const ARMOR_TRIM_DUPLICATION_MATERIALS = {
+  sentry: { name: "Bruchstein", english: "Cobblestone" },
+  vex: { name: "Bruchstein", english: "Cobblestone" },
+  wild: { name: "Bemooster Bruchstein", english: "Mossy Cobblestone" },
+  coast: { name: "Bruchstein", english: "Cobblestone" },
+  dune: { name: "Sandstein", english: "Sandstone" },
+  wayfinder: { name: "Keramik", english: "Terracotta" },
+  raiser: { name: "Keramik", english: "Terracotta" },
+  shaper: { name: "Keramik", english: "Terracotta" },
+  host: { name: "Keramik", english: "Terracotta" },
+  ward: { name: "Bruchtiefenschiefer", english: "Cobbled Deepslate" },
+  silence: { name: "Bruchtiefenschiefer", english: "Cobbled Deepslate" },
+  tide: { name: "Prismarin", english: "Prismarine" },
+  snout: { name: "Schwarzstein", english: "Blackstone" },
+  rib: { name: "Netherstein", english: "Netherrack" },
+  eye: { name: "Endstein", english: "End Stone" },
+  spire: { name: "Purpurblock", english: "Purpur Block" },
+  flow: { name: "Windrute", english: "Breeze Rod" },
+  bolt: { name: "Kupferblock", english: "Copper Block" },
+};
+
 function makeSmithingTemplate(id, name, english, image, location, locationEn) {
+  const duplicationMaterial = ARMOR_TRIM_DUPLICATION_MATERIALS[id];
   return makeCollectible({
     id: `template-${id}`,
     name,
@@ -605,6 +629,8 @@ function makeSmithingTemplate(id, name, english, image, location, locationEn) {
     collectionType: "templates",
     location,
     locationEn,
+    duplicateWith: duplicationMaterial ? `7 Diamanten + ${duplicationMaterial.name}` : undefined,
+    duplicateWithEn: duplicationMaterial ? `7 Diamonds + ${duplicationMaterial.english}` : undefined,
   });
 }
 

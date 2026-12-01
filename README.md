@@ -18,7 +18,7 @@ See [Infrastructure and accessibility](INFRASTRUCTURE.md) for the application ar
 - Move hidden gear and collectibles into their own tabs without deleting progress; reorder items with drag and drop or arrow keys.
 - Export and restore a JSON backup containing progress, notes, custom copies and names, item visibility/order, and profile preferences.
 - Switch between separate Enchantments and Collectibles pages, with independent filters and progress.
-- Track all current smithing templates and music discs, including where to find them.
+- Track all current smithing templates and music discs, including where to find them and what materials are needed to duplicate armor trims.
 - Track 27 breedable mobs with breeding food, offspring, and special conditions on a dedicated Mobs page.
 - Plan villager trading halls with checklists of unique items each of the 13 workstation-based professions buys or offers.
 - Filter each checklist to incomplete entries, undo recent checkbox changes, and preview backup contents before replacing saved data.

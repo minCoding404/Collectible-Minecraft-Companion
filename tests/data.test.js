@@ -61,6 +61,34 @@ test("collectible checklists cover every current smithing template and music dis
     assert.equal("sourceUrl" in item, false, `${item.id} should not expose an external source link`);
     assert.equal(item.tasks.length, 1, `${item.id} should have one collection checkbox`);
   }
+  const duplicationRecipes = {
+    "template-sentry": "7 Diamonds + Cobblestone",
+    "template-vex": "7 Diamonds + Cobblestone",
+    "template-wild": "7 Diamonds + Mossy Cobblestone",
+    "template-coast": "7 Diamonds + Cobblestone",
+    "template-dune": "7 Diamonds + Sandstone",
+    "template-wayfinder": "7 Diamonds + Terracotta",
+    "template-raiser": "7 Diamonds + Terracotta",
+    "template-shaper": "7 Diamonds + Terracotta",
+    "template-host": "7 Diamonds + Terracotta",
+    "template-ward": "7 Diamonds + Cobbled Deepslate",
+    "template-silence": "7 Diamonds + Cobbled Deepslate",
+    "template-tide": "7 Diamonds + Prismarine",
+    "template-snout": "7 Diamonds + Blackstone",
+    "template-rib": "7 Diamonds + Netherrack",
+    "template-eye": "7 Diamonds + End Stone",
+    "template-spire": "7 Diamonds + Purpur Block",
+    "template-flow": "7 Diamonds + Breeze Rod",
+    "template-bolt": "7 Diamonds + Copper Block",
+  };
+  for (const [id, recipe] of Object.entries(duplicationRecipes)) {
+    const template = SMITHING_TEMPLATES.find((item) => item.id === id);
+    assert.ok(template, `Missing armor trim ${id}`);
+    assert.equal(template.duplicateWithEn, recipe, `Incorrect duplication recipe for ${id}`);
+    assert.ok(template.duplicateWith, `Missing German duplication recipe for ${id}`);
+  }
+  assert.equal(SMITHING_TEMPLATES.find((item) => item.id === "template-ward").duplicateWith, "7 Diamanten + Bruchtiefenschiefer");
+  assert.equal(SMITHING_TEMPLATES.find((item) => item.id === "template-netherite-upgrade").duplicateWithEn, undefined);
 });
 
 test("the villager trading checklist covers tradeable items and preserves item progress", () => {
