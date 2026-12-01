@@ -77,3 +77,12 @@ With Node.js installed, run the data and checklist tests from the repository fol
 ```sh
 npm test
 ```
+
+## Code quality
+
+Run ESLint and Knip to check JavaScript quality and identify unused files, exports, dependencies, and scripts:
+
+```sh
+npm run lint
+npm run knip
+```
