@@ -25,7 +25,7 @@ See [Infrastructure and accessibility](INFRASTRUCTURE.md) for the application ar
 - Earn set badges and 25%, 50%, 75%, and 100% checklist milestones.
 - Use the in-app glossary to look up Minecraft checklist terminology.
 - Restore hidden items and notes from their Hidden tabs without losing progress.
-- Switch between English and German; checklist progress and language preference are saved in your browser.
+- Automatically select English or German from your browser's preferred languages (English by default); manual language choices and checklist progress are saved in your browser.
 - View Minecraft item artwork when connected to the internet.
 
 The app needs no backend or account. Checklist data is stored locally in your browser.

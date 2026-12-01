@@ -70,7 +70,8 @@ let hiddenItems = new Set();
 let notes = [];
 let noteFilter = "all";
 let itemOrder = [];
-let draggedItemId = "";
+let itemDrag = null;
+const itemPositionAnimations = new WeakMap();
 let plannerItemId = RECIPES[0].itemId;
 let plannerPriorWorkCount = 0;
 
@@ -545,7 +546,16 @@ function showStorageNotice(message) {
   storageNotice.hidden = !message;
 }
 
+function getBrowserLanguage() {
+  const preferredLanguages = navigator.languages?.length ? navigator.languages : [navigator.language];
+  const supportedLanguage = preferredLanguages
+    .map((locale) => locale.split("-")[0].toLowerCase())
+    .find((locale) => locale === "de" || locale === "en");
+  return supportedLanguage ?? "en";
+}
+
 function readState() {
+  language = getBrowserLanguage();
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     const savedLanguage = localStorage.getItem(LANGUAGE_KEY);
@@ -953,7 +963,7 @@ function renderItem(item) {
   const itemName = itemDisplayName(item);
   const isHidden = hiddenItems.has(item.id);
   const itemActions = `
-    <button type="button" class="item-drag-handle" draggable="true" data-drag-item="${item.id}" aria-label="${escapeHTML(copy().dragItem.replace("{item}", itemName))}" title="${escapeHTML(copy().dragItem.replace("{item}", itemName))}">⋮⋮</button>
+    <button type="button" class="item-drag-handle" data-drag-item="${item.id}" aria-label="${escapeHTML(copy().dragItem.replace("{item}", itemName))}" title="${escapeHTML(copy().dragItem.replace("{item}", itemName))}">⋮⋮</button>
     ${!item.collectionType ? `<button type="button" class="item-action-button" data-duplicate-item="${item.baseItemId ?? item.id}">${copy().duplicateItem}</button>` : ""}
     ${item.customItemId ? `
       <button type="button" class="item-action-button" data-rename-item="${item.id}">${copy().renameItem}</button>
@@ -1226,32 +1236,147 @@ function moveItem(sourceId, targetId, placeAfter) {
   return true;
 }
 
+function persistVisibleItemOrder(container) {
+  const visibleIds = [...container.querySelectorAll("[data-item-card]")].map((card) => card.dataset.itemCard);
+  const visibleIdSet = new Set(visibleIds);
+  let visibleIndex = 0;
+  const order = getAllOrderedItems().map((item) => (
+    visibleIdSet.has(item.id) ? visibleIds[visibleIndex++] : item.id
+  ));
+  return persistLayout(hiddenItems, order);
+}
+
+function cancelItemPositionAnimation(card) {
+  const animation = itemPositionAnimations.get(card);
+  if (!animation) return;
+  animation.cancel();
+  itemPositionAnimations.delete(card);
+}
+
+function placeDraggedCard(container, drag, targetCard, placeAfter) {
+  const alreadyPlaced = placeAfter
+    ? drag.placeholder.previousElementSibling === targetCard
+    : drag.placeholder.nextElementSibling === targetCard;
+  if (alreadyPlaced) return;
+
+  const cards = [...container.querySelectorAll(".item-card")];
+  cards.forEach(cancelItemPositionAnimation);
+  const previousPositions = new Map(cards.map((card) => [card, card.getBoundingClientRect()]));
+  const reference = placeAfter ? targetCard.nextElementSibling : targetCard;
+  container.insertBefore(drag.placeholder, reference);
+  drag.didReorder = true;
+
+  cards.forEach((card) => {
+    if (card === drag.placeholder) return;
+    const previous = previousPositions.get(card);
+    const current = card.getBoundingClientRect();
+    const offsetX = previous.left - current.left;
+    const offsetY = previous.top - current.top;
+    if ((offsetX || offsetY) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const animation = card.animate(
+        [{ transform: `translate(${offsetX}px, ${offsetY}px)` }, { transform: "translate(0, 0)" }],
+        { duration: 520, easing: "cubic-bezier(0.22, 0.72, 0.25, 1)" },
+      );
+      itemPositionAnimations.set(card, animation);
+      animation.onfinish = () => {
+        if (itemPositionAnimations.get(card) === animation) itemPositionAnimations.delete(card);
+      };
+    }
+  });
+}
+
+function restoreDraggedCard(drag) {
+  if (!drag.placeholder) return;
+  if (drag.placeholder.parentElement === drag.container) drag.placeholder.replaceWith(drag.card);
+  else drag.container.appendChild(drag.card);
+  drag.card.classList.remove("is-dragging");
+  if (drag.originalStyle === null) drag.card.removeAttribute("style");
+  else drag.card.setAttribute("style", drag.originalStyle);
+}
+
 function attachItemOrdering(container) {
-  container.addEventListener("dragstart", (event) => {
+  container.addEventListener("pointerdown", (event) => {
     const handle = event.target.closest("button[data-drag-item]");
-    if (!handle || !event.dataTransfer) return;
-    draggedItemId = handle.dataset.dragItem;
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", draggedItemId);
+    if (!handle || event.button !== 0 || !event.isPrimary) return;
+    const card = handle.closest("[data-item-card]");
+    if (!card) return;
+    itemDrag = {
+      itemId: handle.dataset.dragItem,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      dragging: false,
+      didReorder: false,
+      card,
+      handle,
+      container,
+      bounds: card.getBoundingClientRect(),
+      originalStyle: card.getAttribute("style"),
+      offsetX: event.clientX - card.getBoundingClientRect().left,
+      offsetY: event.clientY - card.getBoundingClientRect().top,
+      originalOrder: [...container.querySelectorAll("[data-item-card]")].map((entry) => entry.dataset.itemCard),
+    };
+    handle.setPointerCapture(event.pointerId);
   });
-  container.addEventListener("dragover", (event) => {
-    const card = event.target.closest("[data-item-card]");
-    if (!draggedItemId || !card || card.dataset.itemCard === draggedItemId) return;
+  document.addEventListener("pointermove", (event) => {
+    if (!itemDrag || itemDrag.container !== container || event.pointerId !== itemDrag.pointerId) return;
+    if (!itemDrag.dragging) {
+      const distance = Math.hypot(event.clientX - itemDrag.startX, event.clientY - itemDrag.startY);
+      if (distance < 6) return;
+      itemDrag.dragging = true;
+      itemDrag.placeholder = document.createElement("div");
+      itemDrag.placeholder.className = "item-card item-card-placeholder";
+      itemDrag.placeholder.dataset.itemCard = itemDrag.itemId;
+      itemDrag.placeholder.setAttribute("aria-hidden", "true");
+      itemDrag.placeholder.style.height = `${itemDrag.bounds.height}px`;
+      itemDrag.card.replaceWith(itemDrag.placeholder);
+      document.body.appendChild(itemDrag.card);
+      itemDrag.card.classList.add("is-dragging");
+      document.body.classList.add("is-reordering");
+    }
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    document.querySelectorAll(".item-card.drop-target").forEach((target) => target.classList.remove("drop-target"));
-    card.classList.add("drop-target");
+    itemDrag.card.style.left = `${event.clientX - itemDrag.offsetX}px`;
+    itemDrag.card.style.top = `${event.clientY - itemDrag.offsetY}px`;
+    itemDrag.card.style.width = `${itemDrag.bounds.width}px`;
+    itemDrag.card.style.height = `${itemDrag.bounds.height}px`;
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const card = target instanceof Element ? target.closest("[data-item-card]") : null;
+    document.querySelectorAll(".item-card.drop-target").forEach((candidate) => candidate.classList.remove("drop-target"));
+    if (card && card.dataset.itemCard !== itemDrag.itemId && container.contains(card)) {
+      card.classList.add("drop-target");
+      const bounds = card.getBoundingClientRect();
+      const sourceIndex = itemDrag.originalOrder.indexOf(itemDrag.itemId);
+      const targetIndex = itemDrag.originalOrder.indexOf(card.dataset.itemCard);
+      const threshold = bounds.top + bounds.height * (sourceIndex < targetIndex ? 0.25 : 0.75);
+      placeDraggedCard(container, itemDrag, card, event.clientY > threshold);
+    }
   });
-  container.addEventListener("drop", (event) => {
-    const card = event.target.closest("[data-item-card]");
-    if (!draggedItemId || !card || card.dataset.itemCard === draggedItemId) return;
-    event.preventDefault();
-    const bounds = card.getBoundingClientRect();
-    moveItem(draggedItemId, card.dataset.itemCard, event.clientY > bounds.top + bounds.height / 2);
-    draggedItemId = "";
+  document.addEventListener("pointerup", (event) => {
+    if (!itemDrag || itemDrag.container !== container || event.pointerId !== itemDrag.pointerId) return;
+    const drag = itemDrag;
+    itemDrag = null;
+    document.body.classList.remove("is-reordering");
+    container.querySelectorAll("[data-item-card]").forEach(cancelItemPositionAnimation);
+    document.querySelectorAll(".item-card.drop-target").forEach((card) => card.classList.remove("drop-target"));
+    const saved = !drag.didReorder || persistVisibleItemOrder(container);
+    restoreDraggedCard(drag);
+    if (!saved) {
+      renderCards();
+      renderCollectibleCards();
+    }
+    container.querySelector(`[data-drag-item="${CSS.escape(drag.itemId)}"]`)?.focus();
   });
-  container.addEventListener("dragend", () => {
-    draggedItemId = "";
+  document.addEventListener("pointercancel", (event) => {
+    if (!itemDrag || itemDrag.container !== container || event.pointerId !== itemDrag.pointerId) return;
+    const drag = itemDrag;
+    itemDrag = null;
+    document.body.classList.remove("is-reordering");
+    container.querySelectorAll("[data-item-card]").forEach(cancelItemPositionAnimation);
+    restoreDraggedCard(drag);
+    drag.originalOrder.forEach((itemId) => {
+      const card = container.querySelector(`[data-item-card="${CSS.escape(itemId)}"]`);
+      if (card) container.appendChild(card);
+    });
     document.querySelectorAll(".item-card.drop-target").forEach((card) => card.classList.remove("drop-target"));
   });
   container.addEventListener("keydown", (event) => {
@@ -1262,7 +1387,9 @@ function attachItemOrdering(container) {
     const target = cards[index + (event.key === "ArrowUp" ? -1 : 1)];
     if (!target) return;
     event.preventDefault();
-    moveItem(handle.dataset.dragItem, target.dataset.itemCard, event.key === "ArrowDown");
+    if (moveItem(handle.dataset.dragItem, target.dataset.itemCard, event.key === "ArrowDown")) {
+      container.querySelector(`[data-drag-item="${CSS.escape(handle.dataset.dragItem)}"]`)?.focus();
+    }
   });
 }
 
