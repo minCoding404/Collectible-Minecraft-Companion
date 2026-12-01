@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101116" />
-    <meta name="description" content="An interactive Minecraft enchantment checklist with exclusive choices and optimized anvil book orders." />
+    <meta name="description" content="An interactive Minecraft companion for enchantments, collectibles, breedable mobs, notes, and checklists." />
     <title>Collectible Minecraft Companion (CMC)</title>
     <link rel="preconnect" href="https://minecraft.wiki" />
     <link rel="stylesheet" href="./styles.css" />
@@ -20,6 +20,8 @@
         <nav class="site-navigation" aria-label="Main navigation">
           <a class="site-nav-link" href="#enchantments" data-i18n="navEnchantments">Enchantments</a>
           <a class="site-nav-link" href="#collectibles" data-i18n="navCollectibles">Collectibles</a>
+          <a class="site-nav-link" href="#mobs" data-i18n="navMobs">Mobs</a>
+          <a class="site-nav-link" href="#planner" data-i18n="navPlanner">Anvil planner</a>
           <a class="site-nav-link" href="#notes" data-i18n="navNotes">Notes</a>
         </nav>
         <div class="topbar-actions">
@@ -80,27 +82,6 @@
           <div class="hero-footnote"><span>01</span> <span data-i18n="footnoteChecklist">GEAR CHECKLIST</span><span class="footnote-divider"></span><span data-i18n="footnoteGuide">ENCHANTMENT GUIDE</span></div>
         </section>
 
-        <section class="progress-panel" data-progress-scope="gear" aria-label="Checklist progress">
-          <div class="progress-heading">
-            <div>
-              <p class="eyebrow" data-i18n="progressLabel">YOUR PROGRESS</p>
-              <p class="progress-caption" data-i18n="progressCaption">One step closer to your perfect gear.</p>
-            </div>
-            <div class="progress-count"><strong class="progress-count-number">0 / 0</strong><span data-i18n="checkedLabel">checked</span></div>
-          </div>
-          <div
-            class="progress-track"
-            role="progressbar"
-            aria-label="Checklist progress"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow="0"
-          >
-            <span class="progress-fill"></span>
-          </div>
-          <div class="progress-meta"><span class="progress-percent">0% complete</span><button class="text-button reset-button" type="button" data-i18n="resetProgress">Reset progress</button></div>
-        </section>
-
         <section id="checklist" class="checklist-section" aria-labelledby="checklist-title">
           <div class="section-heading">
             <div>
@@ -128,26 +109,12 @@
           <div class="guide-note">
             <p data-i18n="guideNote">Book combinations and level costs are shown on the relevant items. Previous anvil work can increase actual costs.</p>
           </div>
-          <section class="anvil-planner" aria-labelledby="anvil-planner-title">
-            <div class="anvil-planner-heading">
-              <div>
-                <p class="eyebrow" data-i18n="plannerEyebrow">ANVIL COST PLANNER</p>
-                <h3 id="anvil-planner-title" data-i18n="plannerTitle">Estimate your anvil level cost.</h3>
-              </div>
-              <div class="planner-controls">
-                <label>
-                  <span data-i18n="plannerItemLabel">Item</span>
-                  <select id="planner-item-select"></select>
-                </label>
-                <label>
-                  <span data-i18n="plannerPriorWorkLabel">Prior anvil uses</span>
-                  <select id="planner-work-select"></select>
-                </label>
-              </div>
-            </div>
-            <div id="planner-output" class="planner-output" aria-live="polite"></div>
-            <p class="planner-note" data-i18n="plannerNote">Estimate follows the guide sequence and adds prior-work penalties to the target item. Source books are assumed unused.</p>
-          </section>
+          <div class="item-filter-bar">
+            <label class="incomplete-filter">
+              <input id="incomplete-only" type="checkbox" />
+              <span data-i18n="incompleteOnly">Show incomplete items only</span>
+            </label>
+          </div>
           <div id="items-grid" class="items-grid" aria-live="polite"></div>
           <p id="empty-state" class="empty-state" hidden data-i18n="emptyState">No items found. Try another search.</p>
         </section>
@@ -209,8 +176,137 @@
             <div class="guide-note">
               <p data-i18n="collectiblesDescription">Track every current template and disc, with its in-game find location.</p>
             </div>
+            <div class="item-filter-bar">
+              <label class="incomplete-filter">
+                <input id="collectibles-incomplete-only" type="checkbox" />
+                <span data-i18n="incompleteOnly">Show incomplete items only</span>
+              </label>
+            </div>
             <div id="collectibles-grid" class="items-grid" aria-live="polite"></div>
             <p id="collectibles-empty-state" class="empty-state" hidden data-i18n="collectiblesEmptyState">No collectibles found. Try another search.</p>
+          </section>
+        </div>
+
+        <div id="mobs-page" class="site-page" hidden>
+          <section class="hero mobs-hero" aria-labelledby="mobs-title">
+            <div class="hero-copy">
+              <p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="mobsEyebrow">THE BREEDING GUIDE</span></p>
+              <h1 id="mobs-title" data-i18n="mobsTitle">Collect breedable mobs</h1>
+              <p class="hero-description" data-i18n="mobsDescription">Track every breedable mob and see which food, conditions, and pairing produce offspring.</p>
+              <a class="hero-link" href="#mobs-checklist"><span data-i18n="heroLink">Jump to checklist</span><span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="hero-art mobs-hero-art" aria-hidden="true">
+              <div class="orbit orbit-one"></div>
+              <div class="orbit orbit-two"></div>
+              <div class="hero-glow"></div>
+              <div class="floating-rune rune-one">♥</div>
+              <div class="floating-rune rune-two">✦</div>
+              <div class="mobs-hero-icon">🐣</div>
+            </div>
+            <div class="hero-footnote"><span>03</span> <span data-i18n="navMobs">MOBS</span><span class="footnote-divider"></span><span data-i18n="mobsEyebrow">THE BREEDING GUIDE</span></div>
+          </section>
+
+          <section class="progress-panel" data-progress-scope="mobs" aria-label="Checklist progress">
+            <div class="progress-heading">
+              <div>
+                <p class="eyebrow" data-i18n="progressLabel">PAGE PROGRESS</p>
+                <p class="progress-caption" data-i18n="progressCaption">Track your progress in this checklist.</p>
+              </div>
+              <div class="progress-count"><strong class="progress-count-number">0 / 0</strong><span data-i18n="checkedLabel">checked</span></div>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill"></span></div>
+            <div class="progress-meta"><span class="progress-percent">0% complete</span></div>
+          </section>
+
+          <section id="mobs-checklist" class="checklist-section" aria-labelledby="mobs-checklist-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="collectionEyebrow">YOUR COLLECTION</span></p>
+                <h2 id="mobs-checklist-title" data-i18n="mobsChecklistTitle">Breedable mobs</h2>
+              </div>
+              <div class="checklist-filters">
+                <label class="search-box">
+                  <span class="search-icon" aria-hidden="true"></span>
+                  <span class="sr-only" data-i18n="mobsSearchLabel">Search mobs or breeding foods</span>
+                  <input id="mobs-search-input" type="search" placeholder="Search mobs or breeding foods..." autocomplete="off" />
+                  <kbd>/</kbd>
+                </label>
+              </div>
+            </div>
+            <div class="guide-note"><p data-i18n="breedingGuideNote">Usually, feed one listed item to each of two adult mobs of the same species. Horses and donkeys can also produce a mule together. Special conditions and egg-laying offspring are listed on each card.</p></div>
+            <div class="item-filter-bar">
+              <label class="incomplete-filter">
+                <input id="mobs-incomplete-only" type="checkbox" />
+                <span data-i18n="incompleteOnly">Show incomplete items only</span>
+              </label>
+            </div>
+            <div id="mobs-grid" class="items-grid"></div>
+            <p id="mobs-empty-state" class="empty-state" role="status" hidden data-i18n="mobsIncompleteEmptyState">Every matching mob is collected.</p>
+          </section>
+        </div>
+
+        <div id="planner-page" class="site-page" hidden>
+          <section class="hero planner-hero" aria-labelledby="planner-page-title">
+            <div class="hero-copy">
+              <p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="plannerPageEyebrow">LEVEL COSTS, STEP BY STEP</span></p>
+              <h1 id="planner-page-title" data-i18n="plannerPageTitle">Plan your anvil costs.</h1>
+              <p class="hero-description" data-i18n="plannerPageDescription">See each book-combination step and how prior work changes the level cost.</p>
+              <a class="hero-link" href="#planner-tool"><span data-i18n="plannerPageJump">Jump to cost planner</span><span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+              <div class="orbit orbit-one"></div>
+              <div class="orbit orbit-two"></div>
+              <div class="hero-glow"></div>
+              <div class="floating-rune rune-one">⚒</div>
+              <div class="floating-rune rune-two">✦</div>
+              <div class="hero-book"><div class="book-cover"><span>✦</span></div><div class="book-pages"></div><div class="book-spine"></div></div>
+              <div class="hero-spark spark-one"></div><div class="hero-spark spark-two"></div><div class="hero-spark spark-three"></div>
+            </div>
+            <div class="hero-footnote"><span>04</span> <span data-i18n="navPlanner">ANVIL PLANNER</span><span class="footnote-divider"></span><span data-i18n="plannerEyebrow">ANVIL COST PLANNER</span></div>
+          </section>
+
+          <section class="progress-panel" data-progress-scope="gear" aria-label="Checklist progress">
+            <div class="progress-heading">
+              <div>
+                <p class="eyebrow" data-i18n="progressLabel">YOUR PROGRESS</p>
+                <p class="progress-caption" data-i18n="progressCaption">One step closer to your perfect gear.</p>
+              </div>
+              <div class="progress-count"><strong class="progress-count-number">0 / 0</strong><span data-i18n="checkedLabel">checked</span></div>
+            </div>
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-label="Checklist progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <span class="progress-fill"></span>
+            </div>
+            <div class="progress-meta"><span class="progress-percent">0% complete</span><button class="text-button reset-button" type="button" data-i18n="resetProgress">Reset progress</button></div>
+          </section>
+
+          <section id="planner-tool" class="planner-page-section" aria-labelledby="anvil-planner-title">
+            <div class="anvil-planner">
+              <div class="anvil-planner-heading">
+                <div>
+                  <p class="eyebrow" data-i18n="plannerEyebrow">ANVIL COST PLANNER</p>
+                  <h2 id="anvil-planner-title" data-i18n="plannerTitle">Estimate your anvil level cost.</h2>
+                </div>
+                <div class="planner-controls">
+                  <label>
+                    <span data-i18n="plannerItemLabel">Item</span>
+                    <select id="planner-item-select"></select>
+                  </label>
+                  <label>
+                    <span data-i18n="plannerPriorWorkLabel">Prior anvil uses</span>
+                    <select id="planner-work-select"></select>
+                  </label>
+                </div>
+              </div>
+              <div id="planner-output" class="planner-output" aria-live="polite"></div>
+              <p class="planner-note" data-i18n="plannerNote">Estimate follows the guide sequence and adds prior-work penalties to the target item. Source books are assumed unused.</p>
+            </div>
           </section>
         </div>
 
@@ -326,5 +422,31 @@
         <span class="footer-disclaimer">NOT AN OFFICIAL MINECRAFT SERVICE. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</span>
       </footer>
     </div>
+    <div id="undo-toast" class="undo-toast" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <span id="undo-toast-message"></span>
+      <button id="undo-toast-action" type="button" class="text-button" data-i18n="undoAction">Undo</button>
+    </div>
+    <dialog id="backup-preview-dialog" class="backup-preview-dialog" aria-labelledby="backup-preview-title" aria-describedby="backup-preview-warning">
+      <div class="backup-preview-content">
+        <h2 id="backup-preview-title" data-i18n="backupPreviewTitle">Review backup</h2>
+        <p id="backup-preview-file" class="backup-preview-file"></p>
+        <dl class="backup-preview-details">
+          <div><dt data-i18n="backupPreviewCreated">Created</dt><dd id="backup-preview-created"></dd></div>
+          <div><dt data-i18n="backupPreviewProgress">Checklist progress</dt><dd id="backup-preview-progress"></dd></div>
+          <div><dt data-i18n="backupPreviewCopies">Gear copies</dt><dd id="backup-preview-copies"></dd></div>
+          <div><dt data-i18n="backupPreviewNotes">Notes</dt><dd id="backup-preview-notes"></dd></div>
+          <div><dt data-i18n="backupPreviewProfile">Profile</dt><dd id="backup-preview-profile"></dd></div>
+        </dl>
+        <p id="backup-preview-warning" class="backup-preview-warning" data-i18n="backupPreviewWarning">Importing replaces this browser's saved data. Export your current backup first if you want to keep it.</p>
+        <p id="backup-preview-export-status" class="backup-preview-export-status" role="status" aria-live="polite"></p>
+        <div class="backup-preview-actions">
+          <button id="backup-preview-export" type="button" class="text-button" data-i18n="backupPreviewExport">Export current backup first</button>
+          <div>
+            <button id="backup-preview-cancel" type="button" class="text-button" data-i18n="backupPreviewCancel" autofocus>Cancel</button>
+            <button id="backup-preview-confirm" type="button" class="item-action-button backup-preview-confirm" data-i18n="backupPreviewReplace">Replace with backup</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
   </body>
 </html>

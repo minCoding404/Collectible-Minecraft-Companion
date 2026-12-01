@@ -12,13 +12,15 @@ See [Infrastructure and accessibility](INFRASTRUCTURE.md) for the application ar
 - Track when eligible diamond equipment has been upgraded to Netherite.
 - See enchantment explanations on hover or keyboard focus.
 - View the guide's book-combination order and level costs on applicable item cards.
-- Estimate anvil costs in an interactive planner, including prior-work penalties on the target item.
+- Estimate anvil costs in a dedicated planner tab, including prior-work penalties on the target item.
 - Flag individual Survival/Adventure anvil operations that reach the 40-level "Too Expensive!" limit.
 - Duplicate gear beside its source to track alternative enchantment choices independently, and optionally rename each copy.
 - Move hidden gear and collectibles into their own tabs without deleting progress; reorder items with drag and drop or arrow keys.
 - Export and restore a JSON backup containing progress, notes, custom copies, item visibility/order, and profile preferences.
 - Switch between separate Enchantments and Collectibles pages, with independent filters and progress.
 - Track all current smithing templates and music discs, including where to find them.
+- Track 27 breedable mobs with breeding food, offspring, and special conditions on a dedicated Mobs page.
+- Filter each checklist to incomplete entries, undo recent checkbox changes, and preview backup contents before replacing saved data.
 - Create dated notes with names, descriptions, optional checklists, completion dates, and a dedicated Hidden tab.
 - Choose Java or Bedrock release profiles from 1.16/1.16.0 to 1.21.11/1.21.130; unavailable items and enchantments are filtered by edition and introduction version.
 - Check off crafting ingredients and Netherite smithing materials per item.
@@ -33,6 +35,8 @@ The app needs no backend or account. Checklist data is stored locally in your br
 Collectible locations and anvil level limits are included in the app.
 
 ## Notes, hidden entries, and duplicates
+
+Open the **Mobs** page to track breedable mobs. Each entry lists the food needed to breed them, their offspring, and special conditions such as taming, trust, nearby plants, or egg hatching. The list follows the [Minecraft Wiki breeding guide](https://minecraft.wiki/w/Breeding); for example, horses and donkeys can produce a mule, while mules themselves are not breedable.
 
 Open the **Notes** page to add a note with a name, automatically recorded creation date, and description. Enable **Create a checklist from this note** and enter one task per line to track its subtasks independently. Completing a note automatically records the current date; it can be reopened or moved to the Hidden tab.
 
@@ -72,4 +76,13 @@ With Node.js installed, run the data and checklist tests from the repository fol
 
 ```sh
 npm test
+```
+
+## Code quality
+
+Run ESLint and Knip to check JavaScript quality and identify unused files, exports, dependencies, and scripts:
+
+```sh
+npm run lint
+npm run knip
 ```

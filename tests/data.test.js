@@ -9,6 +9,7 @@ import {
   ALL_ITEMS,
   COLLECTIBLES,
   ITEMS,
+  MOBS,
   ITEM_MIN_VERSIONS,
   TASK_MIN_VERSIONS,
   COLLECTIBLE_MIN_VERSIONS,
@@ -44,8 +45,8 @@ test("collectible checklists cover every current smithing template and music dis
   assert.equal(SMITHING_TEMPLATES.length, 19);
   assert.equal(MUSIC_DISCS.length, 22);
   assert.equal(COLLECTIBLES.length, 41);
-  assert.equal(ALL_ITEMS.length, 63);
-  assert.equal(getTaskTotal(), 200);
+  assert.equal(ALL_ITEMS.length, 90);
+  assert.equal(getTaskTotal(), 227);
   assert.equal(new Set(COLLECTIBLES.map((item) => item.id)).size, COLLECTIBLES.length);
   assert.equal(COLLECTIBLES.filter((item) => item.collectionType === "templates").length, 19);
   assert.equal(COLLECTIBLES.filter((item) => item.collectionType === "music").length, 22);
@@ -55,6 +56,27 @@ test("collectible checklists cover every current smithing template and music dis
     assert.equal("sourceUrl" in item, false, `${item.id} should not expose an external source link`);
     assert.equal(item.tasks.length, 1, `${item.id} should have one collection checkbox`);
   }
+});
+
+test("the breeding checklist covers every supported breedable mob with food and offspring details", () => {
+  const expectedIds = [
+    "mob-horse", "mob-donkey", "mob-cow", "mob-goat", "mob-mooshroom", "mob-sheep", "mob-pig",
+    "mob-chicken", "mob-wolf", "mob-cat", "mob-ocelot", "mob-axolotl", "mob-llama",
+    "mob-trader-llama", "mob-rabbit", "mob-turtle", "mob-panda", "mob-fox", "mob-bee",
+    "mob-strider", "mob-hoglin", "mob-frog", "mob-camel", "mob-sniffer", "mob-armadillo",
+    "mob-nautilus", "mob-villager",
+  ];
+  assert.deepEqual(MOBS.map((mob) => mob.id), expectedIds);
+  assert.equal(new Set(MOBS.map((mob) => mob.id)).size, MOBS.length);
+  for (const mob of MOBS) {
+    assert.equal(mob.tasks.length, 1, `${mob.id} should have one collection checkbox`);
+    assert.equal(mob.tasks[0].id, "collected");
+    for (const field of ["breedingFood", "breedingFoodEn", "offspring", "offspringEn"]) {
+      assert.ok(mob[field], `Missing ${field} for ${mob.id}`);
+    }
+  }
+  const progress = sanitizeChecklistState({ "mob-horse": { tasks: { collected: true } } });
+  assert.equal(getCompletedTotal(progress, MOBS), 1);
 });
 
 test("materials cover craftable gear and Netherite smithing requirements", () => {

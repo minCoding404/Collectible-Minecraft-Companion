@@ -6,6 +6,7 @@ import {
   ENCHANTMENT_INFO_EN,
   COLLECTIBLES,
   ITEMS,
+  MOBS,
   ITEM_MIN_VERSIONS,
   TASK_MIN_VERSIONS,
   COLLECTIBLE_MIN_VERSIONS,
@@ -38,6 +39,12 @@ const emptyState = document.querySelector("#empty-state");
 const collectibleGrid = document.querySelector("#collectibles-grid");
 const collectibleSearchInput = document.querySelector("#collectibles-search-input");
 const collectibleEmptyState = document.querySelector("#collectibles-empty-state");
+const mobGrid = document.querySelector("#mobs-grid");
+const mobSearchInput = document.querySelector("#mobs-search-input");
+const mobEmptyState = document.querySelector("#mobs-empty-state");
+const incompleteOnlyCheckbox = document.querySelector("#incomplete-only");
+const collectiblesIncompleteOnlyCheckbox = document.querySelector("#collectibles-incomplete-only");
+const mobsIncompleteOnlyCheckbox = document.querySelector("#mobs-incomplete-only");
 const resetButtons = document.querySelectorAll(".reset-button");
 const languageSelect = document.querySelector("#language-select");
 const editionSelect = document.querySelector("#edition-select");
@@ -46,6 +53,11 @@ const plannerItemSelect = document.querySelector("#planner-item-select");
 const plannerWorkSelect = document.querySelector("#planner-work-select");
 const plannerOutput = document.querySelector("#planner-output");
 const backupFileInput = document.querySelector("#backup-file");
+const backupPreviewDialog = document.querySelector("#backup-preview-dialog");
+const backupPreviewExportStatus = document.querySelector("#backup-preview-export-status");
+const undoToast = document.querySelector("#undo-toast");
+const undoToastMessage = document.querySelector("#undo-toast-message");
+const undoToastAction = document.querySelector("#undo-toast-action");
 const noteForm = document.querySelector("#note-form");
 const noteNameInput = document.querySelector("#note-name");
 const noteChecklistToggle = document.querySelector("#note-checklist-enabled");
@@ -55,13 +67,17 @@ const noteList = document.querySelector("#notes-list");
 const noteEmptyState = document.querySelector("#notes-empty-state");
 const noteFilterButtons = document.querySelectorAll("[data-note-filter]");
 const storageNotice = document.createElement("p");
-document.querySelector(".progress-panel").after(storageNotice);
+document.querySelector('.progress-panel[data-progress-scope="gear"]').after(storageNotice);
 let state = {};
 let language = "en";
 let category = "all";
 let query = "";
+let incompleteOnly = false;
 let collectibleType = "all";
 let collectibleQuery = "";
+let collectiblesIncompleteOnly = false;
+let mobQuery = "";
+let mobsIncompleteOnly = false;
 let currentPage = "enchantments";
 let edition = "java";
 let selectedVersion = "1.21.11";
@@ -72,13 +88,16 @@ let noteFilter = "all";
 let itemOrder = [];
 let itemDrag = null;
 const itemPositionAnimations = new WeakMap();
+let undoAction = null;
+let undoTimer = 0;
+let pendingBackupImport = null;
 let plannerItemId = RECIPES[0].itemId;
 let plannerPriorWorkCount = 0;
 
 const UI_COPY = {
   en: {
     title: "Collectible Minecraft Companion (CMC)",
-    metaDescription: "CMC is an interactive Minecraft companion for enchantments, collectibles, notes, and checklists.",
+    metaDescription: "CMC is an interactive Minecraft companion for enchantments, collectibles, breedable mobs, notes, and checklists.",
     editionMode: "SURVIVAL MODE",
     languageLabel: "Language",
     navigationLabel: "Main navigation",
@@ -88,6 +107,8 @@ const UI_COPY = {
     bedrockEdition: "Bedrock Edition",
     navEnchantments: "Enchantments",
     navCollectibles: "Collectibles",
+    navMobs: "Mobs",
+    navPlanner: "Anvil planner",
     navNotes: "Notes",
     notesEyebrow: "FIELD NOTES",
     notesTitle: "Your notes",
@@ -123,6 +144,10 @@ const UI_COPY = {
     progressCaption: "Track your progress in this checklist.",
     checkedLabel: "checked",
     resetProgress: "Reset progress",
+    plannerPageEyebrow: "LEVEL COSTS, STEP BY STEP",
+    plannerPageTitle: "Plan your anvil costs.",
+    plannerPageDescription: "See each book-combination step and how prior work changes the level cost.",
+    plannerPageJump: "Jump to cost planner",
     plannerEyebrow: "ANVIL COST PLANNER",
     plannerTitle: "Estimate your anvil level cost.",
     plannerItemLabel: "Item",
@@ -137,7 +162,18 @@ const UI_COPY = {
     backupToolsLabel: "Checklist backup",
     backupExportSuccess: "Checklist backup downloaded.",
     backupImportSuccess: "Checklist backup restored.",
-    backupImportConfirm: "Replace this browser's checklist, custom items, and profile with the backup?",
+    backupPreviewTitle: "Review backup",
+    backupPreviewCreated: "Created",
+    backupPreviewProgress: "Checklist progress",
+    backupPreviewCopies: "Gear copies",
+    backupPreviewNotes: "Notes",
+    backupPreviewProfile: "Profile",
+    backupPreviewUnknown: "Not available",
+    backupPreviewWarning: "Importing replaces this browser's saved data. Export your current backup first if you want to keep it.",
+    backupPreviewExport: "Export current backup first",
+    backupPreviewExportDone: "Current backup downloaded.",
+    backupPreviewCancel: "Cancel",
+    backupPreviewReplace: "Replace with backup",
     backupImportError: "Could not restore backup",
     backupInvalid: "This file is not a valid CMC backup.",
     backupVersionUnsupported: "This backup format version is not supported.",
@@ -161,6 +197,8 @@ const UI_COPY = {
     categoryWeapons: "Weapons",
     categoryTools: "Tools",
     categoryHiddenItems: "Hidden items",
+    incompleteOnly: "Show incomplete items only",
+    incompleteEmptyState: "Everything matching these filters is complete.",
     categoryCollectibles: "Collectibles",
     collectiblesEyebrow: "EXPLORE AND COLLECT",
     collectiblesTitle: "Smithing templates & music discs",
@@ -172,6 +210,19 @@ const UI_COPY = {
     collectionMusic: "Music discs",
     collectionHidden: "Hidden",
     collectiblesEmptyState: "No collectibles found. Try another search.",
+    collectiblesIncompleteEmptyState: "Every matching collectible is collected.",
+    mobsEmptyState: "No breedable mobs match this search.",
+    mobsEyebrow: "THE BREEDING GUIDE",
+    mobsTitle: "Collect breedable mobs",
+    mobsChecklistTitle: "Breedable mobs",
+    mobsDescription: "Track every breedable mob and see which food, conditions, and pairing produce offspring.",
+    mobsSearchLabel: "Search mobs or breeding foods",
+    mobsSearchPlaceholder: "Search mobs or breeding foods...",
+    mobsIncompleteEmptyState: "Every matching mob is collected.",
+    breedingGuideNote: "Usually, feed one listed item to each of two adult mobs of the same species. Horses and donkeys can also produce a mule together. Special conditions and egg-laying offspring are listed on each card.",
+    breedingFood: "Breeding food",
+    offspring: "Offspring",
+    mobCollected: "Collected",
     guideNote: "The listed amounts are individual anvil operations. In Survival/Adventure, each operation must cost 39 levels or less; 40+ is rejected. Prior work can increase costs.",
     emptyState: "No items found. Try another search.",
     footerNote: "Your next adventure awaits.",
@@ -181,6 +232,8 @@ const UI_COPY = {
     levelsFromGuide: "levels per guide",
     complete: "complete",
     progressAria: "Checklist progress",
+    undoProgress: "Updated progress for {item}.",
+    undoAction: "Undo",
     confirmReset: "Reset all checklist progress?",
     confirmResetItem: "Reset all progress for {item}?",
     resetItem: "Reset",
@@ -233,12 +286,14 @@ const UI_COPY = {
     toolsBadgeDescription: "Complete every tool checklist item.",
     collectiblesBadge: "Collector",
     collectiblesBadgeDescription: "Collect every available template and music disc.",
+    mobsBadge: "Bestiary",
+    mobsBadgeDescription: "Collect every breedable mob.",
     completionBadge: "Completionist",
     completionBadgeDescription: "Complete every checklist item in this profile.",
   },
   de: {
     title: "Collectible Minecraft Companion (CMC)",
-    metaDescription: "CMC ist dein interaktiver Minecraft-Begleiter für Verzauberungen, Sammlerstücke, Notizen und Checklisten.",
+    metaDescription: "CMC ist dein interaktiver Minecraft-Begleiter für Verzauberungen, Sammlerstücke, zuchtfähige Mobs, Notizen und Checklisten.",
     editionMode: "ÜBERLEBENS-MODUS",
     languageLabel: "Sprache",
     navigationLabel: "Hauptnavigation",
@@ -248,6 +303,8 @@ const UI_COPY = {
     bedrockEdition: "Bedrock Edition",
     navEnchantments: "Verzauberungen",
     navCollectibles: "Sammlerstücke",
+    navMobs: "Mobs",
+    navPlanner: "Ambossplaner",
     navNotes: "Notizen",
     notesEyebrow: "DEINE NOTIZEN",
     notesTitle: "Deine Notizen",
@@ -283,6 +340,10 @@ const UI_COPY = {
     progressCaption: "Behalte den Fortschritt dieser Checkliste im Blick.",
     checkedLabel: "abgehakt",
     resetProgress: "Fortschritt zurücksetzen",
+    plannerPageEyebrow: "LEVELKOSTEN, SCHRITT FÜR SCHRITT",
+    plannerPageTitle: "Plane deine Ambosskosten.",
+    plannerPageDescription: "Sieh die Levelkosten jedes Bücherschritts und wie Vorarbeit sie verändert.",
+    plannerPageJump: "Zum Kostenplaner",
     plannerEyebrow: "AMBOSSKOSTEN-PLANER",
     plannerTitle: "Schätze deine Ambosskosten.",
     plannerItemLabel: "Item",
@@ -297,7 +358,18 @@ const UI_COPY = {
     backupToolsLabel: "Checklisten-Backup",
     backupExportSuccess: "Checklisten-Backup heruntergeladen.",
     backupImportSuccess: "Checklisten-Backup wiederhergestellt.",
-    backupImportConfirm: "Die Checkliste, eigenen Items und das Profil dieses Browsers durch das Backup ersetzen?",
+    backupPreviewTitle: "Backup prüfen",
+    backupPreviewCreated: "Erstellt",
+    backupPreviewProgress: "Checklisten-Fortschritt",
+    backupPreviewCopies: "Ausrüstungskopien",
+    backupPreviewNotes: "Notizen",
+    backupPreviewProfile: "Profil",
+    backupPreviewUnknown: "Nicht verfügbar",
+    backupPreviewWarning: "Beim Import werden die gespeicherten Daten dieses Browsers ersetzt. Exportiere vorher ein Backup, wenn du den aktuellen Stand behalten möchtest.",
+    backupPreviewExport: "Aktuellen Stand zuerst exportieren",
+    backupPreviewExportDone: "Aktuelles Backup heruntergeladen.",
+    backupPreviewCancel: "Abbrechen",
+    backupPreviewReplace: "Durch Backup ersetzen",
     backupImportError: "Backup konnte nicht wiederhergestellt werden",
     backupInvalid: "Diese Datei ist kein gültiges CMC-Backup.",
     backupVersionUnsupported: "Diese Backup-Formatversion wird nicht unterstützt.",
@@ -321,6 +393,8 @@ const UI_COPY = {
     categoryWeapons: "Waffen",
     categoryTools: "Werkzeuge",
     categoryHiddenItems: "Verborgene Items",
+    incompleteOnly: "Nur unvollständige Items anzeigen",
+    incompleteEmptyState: "Alle passenden Items sind abgeschlossen.",
     categoryCollectibles: "Sammlerstücke",
     collectiblesEyebrow: "ENTDECKEN UND SAMMELN",
     collectiblesTitle: "Schmiedevorlagen & Schallplatten",
@@ -332,6 +406,19 @@ const UI_COPY = {
     collectionMusic: "Schallplatten",
     collectionHidden: "Verborgene",
     collectiblesEmptyState: "Keine Sammlerstücke gefunden. Versuch einen anderen Suchbegriff.",
+    collectiblesIncompleteEmptyState: "Alle passenden Sammlerstücke sind gesammelt.",
+    mobsEmptyState: "Keine zuchtfähigen Mobs für diese Suche gefunden.",
+    mobsEyebrow: "ZUCHT-LEITFADEN",
+    mobsTitle: "Zuchtfähige Mobs sammeln",
+    mobsChecklistTitle: "Zuchtfähige Mobs",
+    mobsDescription: "Verfolge alle zuchtfähigen Mobs und erfahre, welches Futter und welche Bedingungen Nachwuchs ermöglichen.",
+    mobsSearchLabel: "Mobs oder Zuchtfutter suchen",
+    mobsSearchPlaceholder: "Mobs oder Zuchtfutter suchen...",
+    mobsIncompleteEmptyState: "Alle passenden Mobs sind gesammelt.",
+    breedingGuideNote: "Meist fütterst du zwei erwachsene Mobs derselben Art je mit einem passenden Futter. Pferde und Esel können gemeinsam ein Maultier zeugen. Besondere Bedingungen und Eier stehen auf den Karten.",
+    breedingFood: "Zuchtfutter",
+    offspring: "Nachwuchs",
+    mobCollected: "Gesammelt",
     guideNote: "Die Angaben sind einzelne Ambossarbeiten. In Überleben/Abenteuer darf jede Arbeit höchstens 39 Level kosten; ab 40 wird sie abgelehnt. Vorarbeit kann die Kosten erhöhen.",
     emptyState: "Keine Items gefunden. Versuch einen anderen Suchbegriff.",
     footerNote: "Dein nächstes Abenteuer wartet.",
@@ -341,6 +428,8 @@ const UI_COPY = {
     levelsFromGuide: "Level laut Guide",
     complete: "abgeschlossen",
     progressAria: "Checklisten-Fortschritt",
+    undoProgress: "Fortschritt für {item} aktualisiert.",
+    undoAction: "Rückgängig",
     confirmReset: "Den gesamten Checklisten-Fortschritt zurücksetzen?",
     confirmResetItem: "Den Fortschritt für {item} zurücksetzen?",
     resetItem: "Zurücksetzen",
@@ -393,6 +482,8 @@ const UI_COPY = {
     toolsBadgeDescription: "Schließe alle Checklisten-Items der Werkzeuge ab.",
     collectiblesBadge: "Sammler",
     collectiblesBadgeDescription: "Sammle alle verfügbaren Vorlagen und Schallplatten.",
+    mobsBadge: "Bestiarium",
+    mobsBadgeDescription: "Sammle alle zuchtfähigen Mobs.",
     completionBadge: "Komplettist",
     completionBadgeDescription: "Schließe alle Checklisten-Items dieses Profils ab.",
   },
@@ -410,9 +501,9 @@ function copy() {
   return UI_COPY[language];
 }
 
-function versionAtLeast(requiredVersion) {
+function versionAtLeast(requiredVersion, version = selectedVersion) {
   const required = requiredVersion.split(".").map(Number);
-  const selected = selectedVersion.split(".").map(Number);
+  const selected = version.split(".").map(Number);
   for (let index = 0; index < Math.max(required.length, selected.length); index += 1) {
     const difference = (selected[index] ?? 0) - (required[index] ?? 0);
     if (difference !== 0) return difference > 0;
@@ -420,31 +511,33 @@ function versionAtLeast(requiredVersion) {
   return true;
 }
 
-function isEditionAvailable(entry) {
+function isEditionAvailable(entry, targetEdition = edition) {
   const note = entry.note ?? "";
-  if (/Nur Java Edition/.test(note) && edition !== "java") return false;
-  if (/Nur Bedrock Edition/.test(note) && edition !== "bedrock") return false;
+  if (/Nur Java Edition/.test(note) && targetEdition !== "java") return false;
+  if (/Nur Bedrock Edition/.test(note) && targetEdition !== "bedrock") return false;
   return true;
 }
 
-function getAvailableItems(items) {
+function getAvailableItems(items, profile = { edition, version: selectedVersion }) {
+  const isVersionAvailable = (version) => versionAtLeast(version, profile.version);
+  const isProfileAvailable = (entry) => isEditionAvailable(entry, profile.edition);
   return items.flatMap((item) => {
     const minVersion = ITEM_MIN_VERSIONS[item.id] ?? COLLECTIBLE_MIN_VERSIONS[item.id] ?? "1.0";
-    if (!versionAtLeast(minVersion)) return [];
-    const tasks = item.tasks.filter((task) => versionAtLeast(TASK_MIN_VERSIONS[task.id] ?? "1.0") && isEditionAvailable(task));
+    if (!isVersionAvailable(minVersion)) return [];
+    const tasks = item.tasks.filter((task) => isVersionAvailable(TASK_MIN_VERSIONS[task.id] ?? "1.0") && isProfileAvailable(task));
     const choices = (item.choices ?? [])
       .map((choice) => ({
         ...choice,
-        options: choice.options.filter((option) => versionAtLeast(TASK_MIN_VERSIONS[option.id] ?? "1.0") && isEditionAvailable(option)),
+        options: choice.options.filter((option) => isVersionAvailable(TASK_MIN_VERSIONS[option.id] ?? "1.0") && isProfileAvailable(option)),
       }))
       .filter((choice) => choice.options.length > 0);
-    const materials = (MATERIALS[item.id] ?? []).filter((material) => versionAtLeast(material.minVersion ?? (material.group === "smithing" ? "1.16" : "1.0")));
+    const materials = (MATERIALS[item.id] ?? []).filter((material) => isVersionAvailable(material.minVersion ?? (material.group === "smithing" ? "1.16" : "1.0")));
     return [{
       ...item,
       tasks,
       choices,
       materials,
-      netheriteUpgrade: Boolean(item.netheriteUpgrade && versionAtLeast("1.16")),
+      netheriteUpgrade: Boolean(item.netheriteUpgrade && isVersionAvailable("1.16")),
     }];
   });
 }
@@ -468,7 +561,7 @@ function getAllOrderedItems() {
     customName: customItem.customName,
     copyNumber: customItem.copyNumber,
   }));
-  return sortItems([...ITEMS, ...COLLECTIBLES, ...copies]);
+  return sortItems([...ITEMS, ...COLLECTIBLES, ...MOBS, ...copies]);
 }
 
 function persistLayout(nextHiddenItems, nextOrder, nextCustomItems = customItems) {
@@ -488,8 +581,8 @@ function persistLayout(nextHiddenItems, nextOrder, nextCustomItems = customItems
   }
 }
 
-function getAvailableGearItems() {
-  const availableItems = getAvailableItems(ITEMS);
+function getAvailableGearItems(profile = { edition, version: selectedVersion }) {
+  const availableItems = getAvailableItems(ITEMS, profile);
   const itemsById = new Map(availableItems.map((item) => [item.id, item]));
   const copies = customItems.flatMap((customItem) => {
     const source = itemsById.get(customItem.sourceId);
@@ -506,7 +599,7 @@ function getAvailableGearItems() {
 }
 
 function getItemById(itemId) {
-  const item = [...ITEMS, ...COLLECTIBLES].find((entry) => entry.id === itemId);
+  const item = [...ITEMS, ...COLLECTIBLES, ...MOBS].find((entry) => entry.id === itemId);
   if (item) return item;
   const customItem = customItems.find((entry) => entry.id === itemId);
   const source = customItem && ITEMS.find((entry) => entry.id === customItem.sourceId);
@@ -704,6 +797,11 @@ function translateStaticText() {
   searchInput.setAttribute("aria-label", text.searchLabel);
   collectibleSearchInput.placeholder = text.collectiblesSearchPlaceholder;
   collectibleSearchInput.setAttribute("aria-label", text.collectiblesSearchLabel);
+  mobSearchInput.placeholder = text.mobsSearchPlaceholder;
+  mobSearchInput.setAttribute("aria-label", text.mobsSearchLabel);
+  incompleteOnlyCheckbox.setAttribute("aria-label", text.incompleteOnly);
+  collectiblesIncompleteOnlyCheckbox.setAttribute("aria-label", text.incompleteOnly);
+  mobsIncompleteOnlyCheckbox.setAttribute("aria-label", text.incompleteOnly);
   languageSelect.setAttribute("aria-label", text.languageLabel);
   editionSelect.setAttribute("aria-label", text.editionLabel);
   versionSelect.setAttribute("aria-label", text.versionLabel);
@@ -713,6 +811,8 @@ function translateStaticText() {
   document.querySelectorAll(".progress-track").forEach((track) => track.setAttribute("aria-label", text.progressAria));
   document.querySelector("#category-tabs").setAttribute("aria-label", `${text.navEnchantments}: ${text.categoryAll}, ${text.categoryArmor}, ${text.categoryWeapons}, ${text.categoryTools}, ${text.categoryHiddenItems}`);
   document.querySelector("#collectible-tabs").setAttribute("aria-label", `${text.navCollectibles}: ${text.collectionAll}, ${text.collectionTemplates}, ${text.collectionMusic}, ${text.collectionHidden}`);
+  document.querySelector("#mobs-page").setAttribute("aria-label", text.navMobs);
+  document.querySelector("#planner-page").setAttribute("aria-label", text.navPlanner);
   document.querySelector("#note-filters").setAttribute("aria-label", `${text.navNotes}: ${text.noteFilterAll}, ${text.noteFilterOpen}, ${text.noteFilterCompleted}, ${text.noteFilterHidden}`);
 }
 
@@ -722,6 +822,7 @@ function selectLanguage(value) {
   translateStaticText();
   renderCards();
   renderCollectibleCards();
+  renderMobCards();
   renderNotes();
   saveLanguage();
 }
@@ -1004,18 +1105,55 @@ function renderItem(item) {
     </article>`;
 }
 
+function renderMobCard(mob) {
+  const collected = Boolean(state[mob.id]?.tasks?.collected);
+  const itemName = language === "de" ? mob.name : mob.english;
+  const image = `https://minecraft.wiki/Special:FilePath/${encodeURIComponent(mob.image)}`;
+  return `
+    <article class="item-card mob-card${collected ? " has-enchantment" : ""}" data-mob-card="${mob.id}">
+      <div class="item-card-top">
+        <div class="item-art" data-glyph="♥">
+          <span class="item-fallback" aria-hidden="true">♥</span>
+          <img src="${image}" alt="" loading="lazy" />
+          <span class="item-glint" aria-hidden="true"></span>
+        </div>
+        <div class="item-title">
+          <span class="item-category">${copy().navMobs}</span>
+          <h3>${escapeHTML(itemName)}</h3>
+        </div>
+        <div class="item-card-actions"><span class="item-progress">${Number(collected)}<span>/1</span></span></div>
+      </div>
+      <div class="mob-breeding-details">
+        <section><h4>${copy().breedingFood}</h4><p>${escapeHTML(language === "de" ? mob.breedingFood : mob.breedingFoodEn)}</p></section>
+        <section><h4>${copy().offspring}</h4><p>${escapeHTML(language === "de" ? mob.offspring : mob.offspringEn)}</p></section>
+        ${mob.breedingNote ? `<p class="mob-breeding-note">${escapeHTML(language === "de" ? mob.breedingNote : mob.breedingNoteEn)}</p>` : ""}
+      </div>
+      <label class="enchantment-row mob-collection-toggle" for="${mob.id}-collected">
+        <input id="${mob.id}-collected" type="checkbox" data-item="${mob.id}" data-task="collected" ${collected ? "checked" : ""} />
+        <span class="custom-check" aria-hidden="true"></span>
+        <span class="enchantment-copy"><span class="enchantment-name">${copy().mobCollected}</span></span>
+      </label>
+    </article>`;
+}
+
 function getActiveItems(items) {
   return items.filter((item) => !hiddenItems.has(item.id));
 }
 
+function itemIsIncomplete(item) {
+  return getCompletedTotal(state, [item]) < getTaskTotal([item]);
+}
+
 function renderCards() {
-  const filtered = getAvailableGearItems()
+  const matchingItems = getAvailableGearItems()
     .filter((item) => category === "hidden"
       ? hiddenItems.has(item.id)
       : !hiddenItems.has(item.id) && (category === "all" || item.category === category))
     .filter((item) => itemSearchText(item).includes(query));
+  const filtered = matchingItems.filter((item) => !incompleteOnly || itemIsIncomplete(item));
   grid.innerHTML = filtered.map(renderItem).join("");
   emptyState.hidden = filtered.length !== 0;
+  emptyState.textContent = incompleteOnly && matchingItems.length ? copy().incompleteEmptyState : copy().emptyState;
   grid.hidden = filtered.length === 0;
   grid.querySelectorAll(".item-art img").forEach((image) => {
     image.addEventListener("error", () => {
@@ -1029,13 +1167,17 @@ function renderCards() {
 }
 
 function renderCollectibleCards() {
-  const filtered = sortItems(getAvailableItems(COLLECTIBLES))
+  const matchingItems = sortItems(getAvailableItems(COLLECTIBLES))
     .filter((item) => collectibleType === "hidden"
       ? hiddenItems.has(item.id)
       : !hiddenItems.has(item.id) && (collectibleType === "all" || item.collectionType === collectibleType))
     .filter((item) => itemSearchText(item).includes(collectibleQuery));
+  const filtered = matchingItems.filter((item) => !collectiblesIncompleteOnly || itemIsIncomplete(item));
   collectibleGrid.innerHTML = filtered.map(renderItem).join("");
   collectibleEmptyState.hidden = filtered.length !== 0;
+  collectibleEmptyState.textContent = collectiblesIncompleteOnly && matchingItems.length
+    ? copy().collectiblesIncompleteEmptyState
+    : copy().collectiblesEmptyState;
   collectibleGrid.hidden = filtered.length === 0;
   collectibleGrid.querySelectorAll(".item-art img").forEach((image) => {
     image.addEventListener("error", () => {
@@ -1047,9 +1189,40 @@ function renderCollectibleCards() {
   updateCategoryCounts();
 }
 
+function renderMobCards() {
+  const matchingMobs = sortItems(MOBS).filter((mob) => [
+    mob.name,
+    mob.english,
+    mob.breedingFood,
+    mob.breedingFoodEn,
+    mob.offspring,
+    mob.offspringEn,
+    mob.breedingNote,
+    mob.breedingNoteEn,
+  ].join(" ").toLocaleLowerCase("de").includes(mobQuery));
+  const filtered = matchingMobs.filter((mob) => !mobsIncompleteOnly || itemIsIncomplete(mob));
+  mobGrid.innerHTML = filtered.map(renderMobCard).join("");
+  mobEmptyState.hidden = filtered.length !== 0;
+  mobEmptyState.textContent = mobsIncompleteOnly && matchingMobs.length
+    ? copy().mobsIncompleteEmptyState
+    : copy().mobsEmptyState;
+  mobGrid.hidden = filtered.length === 0;
+  mobGrid.querySelectorAll(".item-art img").forEach((image) => {
+    image.addEventListener("error", () => {
+      image.hidden = true;
+      image.closest(".item-art").classList.add("image-unavailable");
+    }, { once: true });
+  });
+  updateProgress();
+}
+
 function updateProgress() {
   document.querySelectorAll(".progress-panel").forEach((panel) => {
-    const items = getActiveItems(panel.dataset.progressScope === "collectibles" ? getAvailableItems(COLLECTIBLES) : getAvailableGearItems());
+    const items = panel.dataset.progressScope === "collectibles"
+      ? getActiveItems(getAvailableItems(COLLECTIBLES))
+      : panel.dataset.progressScope === "mobs"
+        ? MOBS
+        : getActiveItems(getAvailableGearItems());
     const total = getTaskTotal(items);
     const completed = getCompletedTotal(state, items);
     const percent = total ? Math.round((completed / total) * 100) : 0;
@@ -1086,7 +1259,8 @@ function updateCategoryCounts() {
 function updateAchievements() {
   const gearItems = getActiveItems(getAvailableGearItems());
   const collectibles = getActiveItems(getAvailableItems(COLLECTIBLES));
-  const allItems = [...gearItems, ...collectibles];
+  const mobs = MOBS;
+  const allItems = [...gearItems, ...collectibles, ...mobs];
   const completed = getCompletedTotal(state, allItems);
   const total = getTaskTotal(allItems);
   const percent = total ? Math.floor((completed / total) * 100) : 0;
@@ -1101,6 +1275,7 @@ function updateAchievements() {
     { items: gearItems.filter((item) => item.category === "weapons"), icon: "⚔", name: copy().weaponsBadge, description: copy().weaponsBadgeDescription },
     { items: gearItems.filter((item) => item.category === "tools"), icon: "⚒", name: copy().toolsBadge, description: copy().toolsBadgeDescription },
     { items: collectibles, icon: "♫", name: copy().collectiblesBadge, description: copy().collectiblesBadgeDescription },
+    { items: mobs, icon: "♥", name: copy().mobsBadge, description: copy().mobsBadgeDescription },
     { items: allItems, icon: "✦", name: copy().completionBadge, description: copy().completionBadgeDescription },
   ];
   document.querySelector("#badge-grid").innerHTML = badges.map((badge) => {
@@ -1120,17 +1295,61 @@ function onGridChange(event) {
   const item = getItemById(input.dataset.item);
   if (!item) return;
   const saved = itemState(item);
+  let field = "";
+  let previousValue;
+  let nextValue;
   if (input.type === "checkbox") {
-    saved.tasks[input.dataset.task] = input.checked;
+    field = input.dataset.task;
+    previousValue = Boolean(saved.tasks[field]);
+    nextValue = input.checked;
+    saved.tasks[field] = nextValue;
   } else if (input.type === "radio") {
-    saved.choices[input.dataset.choice] = input.value;
+    field = input.dataset.choice;
+    previousValue = saved.choices[field] ?? "";
+    nextValue = input.value;
+    saved.choices[field] = nextValue;
   } else {
     return;
   }
+  if (previousValue !== nextValue) showUndoToast(item, input.type, field, previousValue, nextValue);
   saveState();
   renderCards();
   renderCollectibleCards();
+  renderMobCards();
 }
+
+function dismissUndoToast() {
+  window.clearTimeout(undoTimer);
+  undoTimer = 0;
+  undoAction = null;
+  undoToast.hidden = true;
+}
+
+function showUndoToast(item, inputType, field, previousValue, nextValue) {
+  window.clearTimeout(undoTimer);
+  undoAction = () => {
+    const saved = itemState(item);
+    const fields = inputType === "checkbox" ? saved.tasks : saved.choices;
+    const currentValue = inputType === "checkbox" ? Boolean(fields[field]) : fields[field] ?? "";
+    if (currentValue !== nextValue) return;
+    if (previousValue === false || previousValue === "") delete fields[field];
+    else fields[field] = previousValue;
+    saveState();
+    renderCards();
+    renderCollectibleCards();
+    renderMobCards();
+  };
+  undoToastMessage.textContent = copy().undoProgress.replace("{item}", itemDisplayName(item));
+  undoToastAction.textContent = copy().undoAction;
+  undoToast.hidden = false;
+  undoTimer = window.setTimeout(dismissUndoToast, 7000);
+}
+
+undoToastAction.addEventListener("click", () => {
+  const action = undoAction;
+  dismissUndoToast();
+  if (action) action();
+});
 
 document.querySelector("#category-tabs").addEventListener("click", (event) => {
   const button = event.target.closest("[data-category]");
@@ -1161,26 +1380,57 @@ searchInput.addEventListener("input", () => {
   renderCards();
 });
 
+incompleteOnlyCheckbox.addEventListener("change", () => {
+  incompleteOnly = incompleteOnlyCheckbox.checked;
+  renderCards();
+});
+
 collectibleSearchInput.addEventListener("input", () => {
   collectibleQuery = collectibleSearchInput.value.trim().toLocaleLowerCase("de");
   renderCollectibleCards();
 });
 
+collectiblesIncompleteOnlyCheckbox.addEventListener("change", () => {
+  collectiblesIncompleteOnly = collectiblesIncompleteOnlyCheckbox.checked;
+  renderCollectibleCards();
+});
+
+mobSearchInput.addEventListener("input", () => {
+  mobQuery = mobSearchInput.value.trim().toLocaleLowerCase("de");
+  renderMobCards();
+});
+
+mobsIncompleteOnlyCheckbox.addEventListener("change", () => {
+  mobsIncompleteOnly = mobsIncompleteOnlyCheckbox.checked;
+  renderMobCards();
+});
+
 function updatePage() {
-  currentPage = location.hash === "#collectibles" ? "collectibles" : location.hash === "#notes" ? "notes" : "enchantments";
+  currentPage = location.hash === "#collectibles" ? "collectibles"
+    : location.hash === "#mobs" ? "mobs"
+      : ["#planner", "#planner-tool"].includes(location.hash) ? "planner"
+        : location.hash === "#notes" ? "notes" : "enchantments";
   const collectiblesPage = currentPage === "collectibles";
+  const mobsPage = currentPage === "mobs";
+  const plannerPage = currentPage === "planner";
   const notesPage = currentPage === "notes";
-  document.querySelector("#enchantments-page").hidden = collectiblesPage || notesPage;
+  document.querySelector("#enchantments-page").hidden = collectiblesPage || mobsPage || plannerPage || notesPage;
   document.querySelector("#collectibles-page").hidden = !collectiblesPage;
+  document.querySelector("#mobs-page").hidden = !mobsPage;
   document.querySelector("#notes-page").hidden = !notesPage;
-  document.querySelector(".achievement-section").hidden = notesPage;
-  document.querySelector(".glossary-section").hidden = notesPage;
+  document.querySelector("#planner-page").hidden = !plannerPage;
+  document.querySelector(".achievement-section").hidden = notesPage || plannerPage;
+  document.querySelector(".glossary-section").hidden = notesPage || plannerPage;
   document.querySelectorAll(".site-nav-link").forEach((link) => {
     const active = link.hash === `#${currentPage}`;
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (location.hash === "#planner-tool") {
+    document.querySelector("#planner-tool").scrollIntoView({ behavior: "smooth" });
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
 window.addEventListener("hashchange", updatePage);
@@ -1208,6 +1458,7 @@ versionSelect.addEventListener("change", () => {
 
 grid.addEventListener("change", onGridChange);
 collectibleGrid.addEventListener("change", onGridChange);
+mobGrid.addEventListener("change", onGridChange);
 
 function onItemReset(event) {
   const button = event.target.closest("button[data-reset-item]");
@@ -1558,6 +1809,7 @@ resetButtons.forEach((resetButton) => resetButton.addEventListener("click", () =
   saveState();
   renderCards();
   renderCollectibleCards();
+  renderMobCards();
 }));
 
 plannerItemSelect.addEventListener("change", () => {
@@ -1591,6 +1843,68 @@ function exportBackup() {
   showStorageNotice(copy().backupExportSuccess);
 }
 
+function showBackupPreview(file, backup, progress, importedCustomItems, importedLayout, importedNotes, preferences) {
+  const profileItems = { edition: preferences.edition, version: preferences.version };
+  const availableGear = getAvailableItems(ITEMS, profileItems);
+  const sourceItems = new Map(availableGear.map((item) => [item.id, item]));
+  const copiedItems = importedCustomItems.flatMap((entry) => {
+    const source = sourceItems.get(entry.sourceId);
+    return source ? [{ ...source, id: entry.id }] : [];
+  });
+  const hiddenIds = new Set(importedLayout.hidden);
+  const previewItems = [
+    ...availableGear,
+    ...getAvailableItems(COLLECTIBLES, profileItems),
+    ...MOBS,
+    ...copiedItems,
+  ].filter((item) => !hiddenIds.has(item.id));
+  const completed = getCompletedTotal(progress, previewItems);
+  const total = getTaskTotal(previewItems);
+  const createdAt = typeof backup.createdAt === "string" ? new Date(backup.createdAt) : null;
+  const createdLabel = createdAt && Number.isFinite(createdAt.getTime())
+    ? new Intl.DateTimeFormat(language === "de" ? "de-DE" : "en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(createdAt)
+    : copy().backupPreviewUnknown;
+  const editionName = preferences.edition === "java" ? copy().javaEdition : copy().bedrockEdition;
+
+  document.querySelector("#backup-preview-file").textContent = file.name;
+  document.querySelector("#backup-preview-created").textContent = createdLabel;
+  document.querySelector("#backup-preview-progress").textContent = `${completed} / ${total}`;
+  document.querySelector("#backup-preview-copies").textContent = String(importedCustomItems.length);
+  document.querySelector("#backup-preview-notes").textContent = String(importedNotes.length);
+  document.querySelector("#backup-preview-profile").textContent = `${editionName} · ${preferences.version}`;
+  backupPreviewExportStatus.textContent = "";
+  pendingBackupImport = { progress, items: importedCustomItems, layout: importedLayout, notes: importedNotes, preferences };
+  backupPreviewDialog.showModal();
+}
+
+function restorePendingBackup() {
+  const imported = pendingBackupImport;
+  pendingBackupImport = null;
+  if (!imported) return;
+  if (!persistBackup(imported.progress, imported.items, imported.layout, imported.notes, imported.preferences)) return;
+  state = imported.progress;
+  customItems = imported.items;
+  hiddenItems = new Set(imported.layout.hidden);
+  itemOrder = imported.layout.order;
+  notes = imported.notes;
+  noteFilter = "all";
+  language = imported.preferences.language;
+  edition = imported.preferences.edition;
+  selectedVersion = imported.preferences.version;
+  languageSelect.value = language;
+  editionSelect.value = edition;
+  renderVersionOptions();
+  translateStaticText();
+  renderCards();
+  renderCollectibleCards();
+  renderMobCards();
+  renderNotes();
+  showStorageNotice(copy().backupImportSuccess);
+}
+
 async function importBackup(file) {
   if (!file) return;
   try {
@@ -1610,25 +1924,7 @@ async function importBackup(file) {
     const importedProgress = sanitizeChecklistState(backup.progress, importedCustomItems);
     const importedLayout = sanitizeChecklistLayout(backup.layout ?? { hidden: [], order: [] }, importedCustomItems);
     const importedNotes = sanitizeNotes(backup.notes ?? []);
-    if (!window.confirm(copy().backupImportConfirm)) return;
-    if (!persistBackup(importedProgress, importedCustomItems, importedLayout, importedNotes, preferences)) return;
-    state = importedProgress;
-    customItems = importedCustomItems;
-    hiddenItems = new Set(importedLayout.hidden);
-    itemOrder = importedLayout.order;
-    notes = importedNotes;
-    noteFilter = "all";
-    language = preferences.language;
-    edition = preferences.edition;
-    selectedVersion = preferences.version;
-    languageSelect.value = language;
-    editionSelect.value = edition;
-    renderVersionOptions();
-    translateStaticText();
-    renderCards();
-    renderCollectibleCards();
-    renderNotes();
-    showStorageNotice(copy().backupImportSuccess);
+    showBackupPreview(file, backup, importedProgress, importedCustomItems, importedLayout, importedNotes, preferences);
   } catch (error) {
     showStorageNotice(`${copy().backupImportError}: ${error.message}`);
   } finally {
@@ -1639,12 +1935,27 @@ async function importBackup(file) {
 document.querySelector("#backup-export").addEventListener("click", exportBackup);
 document.querySelector("#backup-import").addEventListener("click", () => backupFileInput.click());
 backupFileInput.addEventListener("change", () => importBackup(backupFileInput.files[0]));
+document.querySelector("#backup-preview-export").addEventListener("click", () => {
+  exportBackup();
+  backupPreviewExportStatus.textContent = copy().backupPreviewExportDone;
+});
+document.querySelector("#backup-preview-cancel").addEventListener("click", () => backupPreviewDialog.close("cancel"));
+document.querySelector("#backup-preview-confirm").addEventListener("click", () => {
+  backupPreviewDialog.close("restore");
+  restorePendingBackup();
+});
+backupPreviewDialog.addEventListener("close", () => {
+  if (backupPreviewDialog.returnValue !== "restore") pendingBackupImport = null;
+});
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
     event.preventDefault();
     if (currentPage === "notes") noteNameInput.focus();
-    else (currentPage === "collectibles" ? collectibleSearchInput : searchInput).focus();
+    else if (currentPage === "planner") plannerItemSelect.focus();
+    else (currentPage === "collectibles"
+        ? collectibleSearchInput
+        : currentPage === "mobs" ? mobSearchInput : searchInput).focus();
   }
 });
 
@@ -1655,6 +1966,7 @@ renderVersionOptions();
 translateStaticText();
 renderCards();
 renderCollectibleCards();
+renderMobCards();
 noteChecklistFields.hidden = true;
 renderNotes();
 updatePage();
