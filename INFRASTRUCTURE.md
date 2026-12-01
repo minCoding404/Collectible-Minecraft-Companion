@@ -10,7 +10,7 @@ CMC is a client-side web application. It has no application server, database, ac
 - **Vite:** Serves the files during local development. It is the only development dependency.
 - **`index.html`:** Defines the page landmarks, navigation, forms, and checklist regions.
 - **`app.js`:** Handles interactions, language and edition profiles, rendering, browser storage, and backup import/export.
-- **`data.js`:** Holds item, enchantment, material, collectible, recipe, and profile data, plus validation helpers.
+- **`data.js`:** Holds gear, enchantment, material, collectible, breedable-mob, recipe, and profile data, plus validation helpers.
 - **`styles.css`:** Defines the responsive visual design, focus indicators, animations, and reduced-motion behavior.
 - **`tests/`:** Contains Node.js tests for data, validation, and checklist behavior.
 
@@ -18,9 +18,9 @@ CMC is a client-side web application. It has no application server, database, ac
 
 1. The browser requests `index.html`, `styles.css`, and the JavaScript modules from the local Vite server or a static web host.
 2. `app.js` reads saved progress and preferences from `localStorage`.
-3. `data.js` supplies the item and recipe data used to render the selected edition, version, language, and page.
+3. `data.js` supplies the item and recipe data used to render the selected edition, version, language, and page, including the dedicated anvil planner.
 4. User actions update the in-memory state, then save it to `localStorage`.
-5. Backup export serializes the saved state as JSON. Backup import validates the data before replacing the current browser state.
+5. Backup export serializes the saved state as JSON. Backup import validates the data and shows a progress/profile preview before replacing the current browser state.
 
 The page uses JavaScript modules, so it should be served over HTTP or HTTPS rather than opened directly as a `file://` URL.
 
@@ -38,7 +38,7 @@ CMC uses these `localStorage` entries:
 
 JSON backups include progress, notes, custom items, layout, and profile preferences. Imported notes, item data, and layout values are checked against supported fields and limits before they are stored.
 
-The application does not need a network connection for checklist logic or saved progress. Item artwork is loaded from remote image URLs, and the stylesheet imports fonts from Google Fonts; those visual assets may not load offline. Clickable Minecraft Wiki source links have been removed.
+The application does not need a network connection for checklist logic or saved progress. Item and mob artwork is loaded from Minecraft Wiki image URLs, and the stylesheet imports fonts from Google Fonts; those visual assets may not load offline. Breeding guidance is based on the [Minecraft Wiki breeding guide](https://minecraft.wiki/w/Breeding).
 
 ## Accessibility
 
@@ -49,6 +49,9 @@ The interface includes the following accessibility features:
 - Visible keyboard focus indicators on interactive controls.
 - `aria-pressed` states for page filters and category controls; progress bars expose their current values.
 - Polite live regions for changing checklists, notes, planner results, badges, and storage notices.
+- Incomplete-only filters on each checklist page, a temporary undo action for checklist changes, and a keyboard-operable backup preview dialog before importing.
+- A prominent incomplete-only control sits above each checklist's items; the anvil cost planner has its own navigation tab.
+- A dedicated mob checklist with food, offspring, and breeding-condition details.
 - A keyboard alternative for drag ordering: focus an item's drag handle and use the Up or Down arrow key. The `/` shortcut focuses the current page's search or note-name field.
 - Decorative artwork is hidden from assistive technology, and the stylesheet reduces animation when `prefers-reduced-motion` is enabled.
 - English and German interface text is applied to document language and page content.

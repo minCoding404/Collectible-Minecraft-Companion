@@ -663,7 +663,55 @@ export const MUSIC_DISCS = [
 ];
 
 export const COLLECTIBLES = [...SMITHING_TEMPLATES, ...MUSIC_DISCS];
-export const ALL_ITEMS = [...ITEMS, ...COLLECTIBLES];
+
+function makeBreedableMob(id, name, english, image, food, foodEn, offspring, offspringEn, breedingNote, breedingNoteEn) {
+  return {
+    id: `mob-${id}`,
+    name,
+    english,
+    image,
+    category: "mobs",
+    tasks: [{ id: "collected", name: "Gesammelt", english: "Collected" }],
+    breedingFood: food,
+    breedingFoodEn: foodEn,
+    offspring,
+    offspringEn,
+    breedingNote,
+    breedingNoteEn,
+  };
+}
+
+export const MOBS = [
+  makeBreedableMob("horse", "Pferd", "Horse", "EntitySprite_creamy-horse.png", "Goldener Apfel, verzauberter goldener Apfel oder goldene Karotte", "Golden apple, enchanted golden apple, or golden carrot", "Fohlen", "Foal", "Beide Eltern müssen gezähmt sein. Ein Pferd und ein Esel erzeugen ein Maultier.", "Both parents must be tamed. A horse and a donkey produce a mule."),
+  makeBreedableMob("donkey", "Esel", "Donkey", "EntitySprite_donkey.png", "Goldener Apfel, verzauberter goldener Apfel oder goldene Karotte", "Golden apple, enchanted golden apple, or golden carrot", "Eselfohlen", "Donkey foal", "Beide Eltern müssen gezähmt sein. Ein Esel und ein Pferd erzeugen ein Maultier.", "Both parents must be tamed. A donkey and a horse produce a mule."),
+  makeBreedableMob("cow", "Kuh", "Cow", "EntitySprite_cow.png", "Weizen", "Wheat", "Kalb", "Calf", "", ""),
+  makeBreedableMob("goat", "Ziege", "Goat", "EntitySprite_goat.png", "Weizen", "Wheat", "Zicklein", "Kid", "", ""),
+  makeBreedableMob("mooshroom", "Mooshroom", "Mooshroom", "EntitySprite_mooshroom.png", "Weizen", "Wheat", "Mooshroom-Kalb", "Baby mooshroom", "", ""),
+  makeBreedableMob("sheep", "Schaf", "Sheep", "EntitySprite_sheep.png", "Weizen", "Wheat", "Lamm", "Lamb", "", ""),
+  makeBreedableMob("pig", "Schwein", "Pig", "EntitySprite_pig.png", "Karotte, Kartoffel oder Rote Bete", "Carrot, potato, or beetroot", "Ferkel", "Piglet", "", ""),
+  makeBreedableMob("chicken", "Huhn", "Chicken", "EntitySprite_chicken.png", "Weizen-, Kürbis-, Melonen- oder Rote-Bete-Samen, Fackelblumensamen oder Kannenpflanzen-Samen", "Wheat, pumpkin, melon, or beetroot seeds, torchflower seeds, or pitcher pods", "Küken", "Chick", "Hühner legen außerdem auch ohne Zucht Eier.", "Chickens also lay eggs without breeding."),
+  makeBreedableMob("wolf", "Wolf", "Wolf", "EntitySprite_tamed-wolf.png", "Rohes oder gebratenes Fleisch; Fisch und Kanincheneintopf nur in Java Edition", "Raw or cooked meat; fish and rabbit stew in Java Edition only", "Welpe", "Puppy", "Wölfe müssen gezähmt, vollständig geheilt und stehend sein. Knochen lösen keinen Zuchtmodus aus.", "Wolves must be tamed, at full health, and standing. Bones do not trigger breeding."),
+  makeBreedableMob("cat", "Katze", "Cat", "EntitySprite_cat.png", "Roher Kabeljau oder roher Lachs", "Raw cod or raw salmon", "Kätzchen", "Kitten", "Katzen müssen gezähmt und vollständig geheilt sein; mindestens eine Katze muss stehen.", "Cats must be tamed and at full health; at least one cat must be standing."),
+  makeBreedableMob("ocelot", "Ozelot", "Ocelot", "EntitySprite_ocelot.png", "Roher Kabeljau oder roher Lachs", "Raw cod or raw salmon", "Baby-Ozelot", "Baby ocelot", "Ozelote müssen dem Spieler vertrauen; sie werden nicht gezähmt.", "Ocelots must trust the player; they are not tamed."),
+  makeBreedableMob("axolotl", "Axolotl", "Axolotl", "EntitySprite_axolotl.png", "Eimer mit tropischem Fisch", "Bucket of tropical fish", "Baby-Axolotl", "Baby axolotl", "Nur tropische Fische im Eimer funktionieren; beim Füttern erhältst du den Wassereimer zurück.", "Only bucketed tropical fish work; feeding returns an empty water bucket."),
+  makeBreedableMob("llama", "Lama", "Llama", "EntitySprite_creamy-llama.png", "Heuballen", "Hay bale", "Lamafohlen", "Baby llama", "Lamas müssen vor der Zucht gezähmt werden.", "Llamas must be tamed before breeding."),
+  makeBreedableMob("trader-llama", "Händlerlama", "Trader Llama", "EntitySprite_creamy-trader-llama.png", "Heuballen", "Hay bale", "Händlerlamafohlen", "Baby trader llama", "Händlerlamas müssen vor der Zucht gezähmt werden.", "Trader llamas must be tamed before breeding."),
+  makeBreedableMob("rabbit", "Kaninchen", "Rabbit", "EntitySprite_brown-rabbit.png", "Löwenzahn, Karotte oder goldene Karotte", "Dandelion, carrot, or golden carrot", "Junges Kaninchen", "Baby rabbit", "", ""),
+  makeBreedableMob("turtle", "Schildkröte", "Turtle", "EntitySprite_turtle.png", "Seegras", "Seagrass", "Schildkröteneier", "Turtle eggs", "Schildkröten legen Eier am Strand, an dem sie geschlüpft sind oder gespawnt wurden. Auf Sand schlüpfen sie zu Babyschildkröten.", "Turtles lay eggs at their home beach, where they spawned or hatched. The eggs hatch into baby turtles on sand."),
+  makeBreedableMob("panda", "Panda", "Panda", "EntitySprite_normal-panda.png", "Bambus", "Bamboo", "Pandababy", "Baby panda", "In der Nähe muss Bambus wachsen: Java benötigt mindestens eine Bambuspflanze im Bereich 7×7×3, Bedrock mindestens acht Pflanzen im Umkreis von fünf Blöcken.", "Bamboo plants must be nearby: Java needs at least one plant in a 7×7×3 area; Bedrock needs at least eight plants within five blocks."),
+  makeBreedableMob("fox", "Fuchs", "Fox", "EntitySprite_fox.png", "Süße Beeren oder Leuchtbeeren", "Sweet berries or glow berries", "Fuchsjunges", "Baby fox", "Das Jungtier vertraut dem Spieler, der die Eltern gezüchtet hat.", "The baby fox trusts the player who bred its parents."),
+  makeBreedableMob("bee", "Biene", "Bee", "EntitySprite_bee.png", "Blumen und blühende Blöcke", "Flowers and flowering blocks", "Babybiene", "Baby bee", "Die meisten Blumen und blühenden Blöcke funktionieren. Wither-Rosen und offene Augenblüten lösen keinen Zuchtmodus aus.", "Most flowers and flowering blocks work. Wither roses and open eyeblossoms do not trigger breeding."),
+  makeBreedableMob("strider", "Schreiter", "Strider", "EntitySprite_strider.png", "Wirrpilz", "Warped fungus", "Babyschreiter", "Baby strider", "", ""),
+  makeBreedableMob("hoglin", "Hoglin", "Hoglin", "EntitySprite_hoglin.png", "Karmesinpilz", "Crimson fungus", "Baby-Hoglin", "Baby hoglin", "Fliehende Hoglins können nicht gezüchtet werden; zombifizierte Hoglins ebenfalls nicht.", "Hoglins that are fleeing cannot breed; zombified hoglins cannot breed either."),
+  makeBreedableMob("frog", "Frosch", "Frog", "EntitySprite_frog.png", "Schleimball", "Slimeball", "Froschlaich, daraus Kaulquappen", "Frogspawn, then tadpoles", "Frösche legen Froschlaich auf Wasser; daraus schlüpfen Kaulquappen.", "Frogs lay frogspawn on water; tadpoles hatch from it."),
+  makeBreedableMob("camel", "Kamel", "Camel", "EntitySprite_camel.png", "Kaktus", "Cactus", "Kamelfohlen", "Baby camel", "Kakteen als Futter schaden Kamelen nicht; Kontakt mit platzierten Kakteen verursacht trotzdem Schaden.", "Cactus used as food does not hurt camels, but touching a placed cactus still does."),
+  makeBreedableMob("sniffer", "Schnüffler", "Sniffer", "EntitySprite_sniffer.png", "Fackelblumensamen", "Torchflower seeds", "Schnüfflerei, daraus Schnüfflerbaby", "Sniffer egg, then snifflet", "Schnüffler legen ein Ei, das du platzieren musst, damit ein Schnüfflerbaby schlüpft. Auf Moos schlüpft es schneller.", "Sniffers lay an egg that you must place for a snifflet to hatch. It hatches faster on moss."),
+  makeBreedableMob("armadillo", "Gürteltier", "Armadillo", "EntitySprite_armadillo.png", "Spinnenauge", "Spider eye", "Baby-Gürteltier", "Baby armadillo", "Zusammengerollte Gürteltiere können nicht fressen.", "Rolled-up armadillos cannot eat."),
+  makeBreedableMob("nautilus", "Nautilus", "Nautilus", "EntitySprite_nautilus.png", "Kabeljau, Lachs, Kugelfisch oder tropischer Fisch (roh oder im Eimer); Kabeljau und Lachs auch gekocht", "Cod, salmon, pufferfish, or tropical fish (raw or bucketed); cod and salmon can also be cooked", "Baby-Nautilus", "Baby nautilus", "Nautilus müssen zuerst mit Kugelfischen gezähmt werden. Beim Füttern eines Fischeimers erhältst du den Wassereimer zurück.", "Nautiluses must first be tamed with pufferfish. Feeding a fish bucket returns an empty water bucket."),
+  makeBreedableMob("villager", "Dorfbewohner", "Villager", "EntitySprite_villager.png", "Brot, Karotten, Kartoffeln oder Rote Bete", "Bread, carrots, potatoes, or beetroot", "Dorfbewohnerbaby", "Baby villager", "Beide Dorfbewohner benötigen ausreichend Nahrung (je 3 Brot oder 12 Karotten/Kartoffeln/Rote Bete) und ein freies gültiges Bett.", "Both villagers need enough food (3 bread or 12 carrots/potatoes/beetroot each) and a valid unclaimed bed."),
+];
+
+export const ALL_ITEMS = [...ITEMS, ...COLLECTIBLES, ...MOBS];
 
 export function getAdjustedRecipe(recipe, previousWorkCount = 0) {
   if (!Number.isInteger(previousWorkCount) || previousWorkCount < 0 || previousWorkCount > 5) {

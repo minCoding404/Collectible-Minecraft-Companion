@@ -2,6 +2,9 @@
 
 ## 2026-12-01
 
+- Added a breedable-mob collection page with breeding food, offspring, and special breeding conditions for 27 mobs.
+- Added incomplete-only filters, undo for recent checklist changes, and a backup preview with an export-before-replace option.
+- Moved the anvil cost planner to its own tab and made the incomplete-only control more prominent above checklist items.
 - Improved drag-and-drop sorting with a pointer-following card, smoother live reordering, and a more forgiving 25% drop threshold.
 - Select English or German from the browser's preferred languages, defaulting to English, while preserving manual language choices.
 
