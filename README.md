@@ -18,7 +18,7 @@ See [Infrastructure and accessibility](INFRASTRUCTURE.md) for the application ar
 - Move hidden gear and collectibles into their own tabs without deleting progress; reorder items with drag and drop or arrow keys.
 - Export and restore a JSON backup containing progress, notes, custom copies and names, item visibility/order, and profile preferences.
 - Switch between separate Enchantments and Collectibles pages, with independent filters and progress.
-- Track all current smithing templates and music discs, including where to find them and what materials are needed to duplicate armor trims.
+- Track all current smithing templates, music discs, eight goat horn variants, 23 pottery sherds, and 10 banner patterns, including where to find or make them and what materials are needed to duplicate armor trims.
 - Track 27 breedable mobs with breeding food, offspring, and special conditions on a dedicated Mobs page.
 - Plan villager trading halls with checklists of unique items each of the 13 workstation-based professions buys or offers.
 - Filter each checklist to incomplete entries, undo recent checkbox changes, and preview backup contents before replacing saved data.
@@ -26,10 +26,10 @@ See [Infrastructure and accessibility](INFRASTRUCTURE.md) for the application ar
 - Create dated notes with names, descriptions, optional checklists, completion dates, and a dedicated Hidden tab.
 - Choose Java or Bedrock release profiles from 1.16/1.16.0 to 1.21.11/1.21.130; unavailable items and enchantments are filtered by edition and introduction version.
 - Earn set badges and 25%, 50%, 75%, and 100% checklist milestones.
-- Use the in-app glossary to look up Minecraft checklist terminology.
+- Use the dedicated Glossary page to look up Minecraft items, mechanics, and checklist terminology.
 - Restore hidden items and notes from their Hidden tabs without losing progress.
 - Automatically select English or German from your browser's preferred languages (English by default); manual language choices and checklist progress are saved in your browser.
-- View Minecraft item artwork when connected to the internet.
+- View item artwork sourced from [Minecraft Wiki](https://minecraft.wiki/) when connected to the internet; the source is credited in the app footer.
 
 The app needs no backend or account. Checklist data is stored locally in your browser.
 

@@ -11,7 +11,7 @@ CMC is a client-side web application. It has no application server, database, ac
 - **`frontend/index.html`:** Defines the page landmarks, navigation, forms, and checklist regions.
 - **`frontend/app.js`:** Handles interactions, language and edition profiles, rendering, browser storage, and backup import/export.
 - **`frontend/styles.css`:** Defines the responsive visual design, focus indicators, animations, and reduced-motion behavior.
-- **`data/catalog.js`:** Holds gear, enchantment, material, collectible, breedable-mob, recipe, trading-checklist, and profile data, plus validation helpers.
+- **`data/catalog.js`:** Holds gear, enchantment, material, collectible (including all eight goat horns), breedable-mob, recipe, trading-checklist, and profile data, plus validation helpers.
 - **`data/villager-trades.js`:** Defines villager trade sources and derives unique profession checklists, including librarian books with their maximum enchantment levels.
 - **`tests/`:** Contains Node.js tests for data, validation, and checklist behavior.
 

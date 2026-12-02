@@ -15,8 +15,11 @@ import {
   ITEM_MIN_VERSIONS,
   TASK_MIN_VERSIONS,
   COLLECTIBLE_MIN_VERSIONS,
+  BANNER_PATTERNS,
+  GOAT_HORNS,
   MATERIALS,
   MUSIC_DISCS,
+  POTTERY_SHERDS,
   RECIPES,
   SMITHING_TEMPLATES,
   SUPPORTED_VERSIONS,
@@ -40,21 +43,49 @@ test("the guide checklist includes every armor, weapon, and tool item", () => {
       category,
       (category === "collectibles" ? COLLECTIBLES : ITEMS).filter((item) => item.category === category).length,
     ])),
-    { armor: 5, weapons: 7, tools: 10, collectibles: 41 },
+    { armor: 5, weapons: 7, tools: 10, collectibles: 82 },
   );
   assert.equal(new Set(ITEMS.map((item) => item.id)).size, ITEMS.length);
 });
 
-test("collectible checklists cover every current smithing template and music disc with a location", () => {
+test("collectible checklists cover every current collectible group", () => {
   assert.equal(SMITHING_TEMPLATES.length, 19);
   assert.equal(MUSIC_DISCS.length, 22);
-  assert.equal(COLLECTIBLES.length, 41);
+  assert.equal(GOAT_HORNS.length, 8);
+  assert.equal(POTTERY_SHERDS.length, 23);
+  assert.equal(BANNER_PATTERNS.length, 10);
+  assert.equal(COLLECTIBLES.length, 82);
   assert.equal(ALL_ITEMS.length, ITEMS.length + COLLECTIBLES.length + MOBS.length + VILLAGER_PROFESSIONS.length);
   const tradingItemCount = VILLAGER_PROFESSIONS.reduce((total, profession) => total + profession.tasks.length, 0);
-  assert.equal(getTaskTotal(), 169 + tradingItemCount);
+  assert.equal(getTaskTotal(), 210 + tradingItemCount);
   assert.equal(new Set(COLLECTIBLES.map((item) => item.id)).size, COLLECTIBLES.length);
   assert.equal(COLLECTIBLES.filter((item) => item.collectionType === "templates").length, 19);
   assert.equal(COLLECTIBLES.filter((item) => item.collectionType === "music").length, 22);
+  assert.equal(COLLECTIBLES.filter((item) => item.collectionType === "horns").length, 8);
+  assert.equal(COLLECTIBLES.filter((item) => item.collectionType === "sherds").length, 23);
+  assert.equal(COLLECTIBLES.filter((item) => item.collectionType === "banner-patterns").length, 10);
+  assert.deepEqual(GOAT_HORNS.map((item) => item.english), [
+    "Goat Horn: Ponder",
+    "Goat Horn: Sing",
+    "Goat Horn: Seek",
+    "Goat Horn: Feel",
+    "Goat Horn: Admire",
+    "Goat Horn: Call",
+    "Goat Horn: Yearn",
+    "Goat Horn: Dream",
+  ]);
+  for (const horn of GOAT_HORNS) {
+    assert.equal(COLLECTIBLE_MIN_VERSIONS[horn.id], "1.19");
+  }
+  for (const sherd of POTTERY_SHERDS) {
+    assert.equal(COLLECTIBLE_MIN_VERSIONS[sherd.id], ["flow", "guster", "scrape"].some((variant) => sherd.id === `sherd-${variant}`) ? "1.21" : "1.20");
+  }
+  for (const pattern of BANNER_PATTERNS) {
+    assert.equal(COLLECTIBLE_MIN_VERSIONS[pattern.id], pattern.id === "banner-pattern-globe"
+      ? "1.16.100"
+      : ["flow", "guster"].some((variant) => pattern.id === `banner-pattern-${variant}`) ? "1.21" : "1.16");
+  }
+  assert.deepEqual(BANNER_PATTERNS.find((pattern) => pattern.id === "banner-pattern-globe").editions, ["bedrock"]);
   for (const item of COLLECTIBLES) {
     assert.ok(item.location, `Missing German location for ${item.id}`);
     assert.ok(item.locationEn, `Missing English location for ${item.id}`);

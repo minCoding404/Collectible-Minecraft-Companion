@@ -2,6 +2,10 @@
 
 ## 2026-12-02
 
+- Added all 23 pottery sherds and 10 banner pattern items as collectible checklist groups, with acquisition details and edition/version availability.
+- Expanded the bilingual glossary and moved it to its own navigable page.
+- Added a bilingual footer attribution linking item artwork to Minecraft Wiki.
+- Added all eight goat horn variants to the collectible checklist.
 - Organized the Vite UI under `frontend/` and checklist/trade definitions under `data/`; documented that the client-only app does not need a backend.
 - Added a shared filter to hide completed checklist rows without changing saved progress.
 

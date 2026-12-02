@@ -24,6 +24,7 @@
           <a class="site-nav-link" href="#trades" data-i18n="navTrades">Trading hall</a>
           <a class="site-nav-link" href="#planner" data-i18n="navPlanner">Anvil planner</a>
           <a class="site-nav-link" href="#notes" data-i18n="navNotes">Notes</a>
+          <a class="site-nav-link" href="#glossary" data-i18n="navGlossary">Glossary</a>
         </nav>
         <div class="topbar-actions">
           <label class="profile-picker">
@@ -129,8 +130,8 @@
           <section class="hero collectibles-hero" aria-labelledby="collectibles-title">
             <div class="hero-copy">
               <p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="collectiblesEyebrow">EXPLORE AND COLLECT</span></p>
-              <h1 id="collectibles-title" data-i18n-html="collectiblesTitle">Smithing templates<br /><span>&amp; music discs.</span></h1>
-              <p class="hero-description" data-i18n="collectiblesDescription">Track every current template and disc, with its in-game find location.</p>
+              <h1 id="collectibles-title" data-i18n-html="collectiblesTitle">Sherds, patterns,<br /><span>horns &amp; more.</span></h1>
+              <p class="hero-description" data-i18n="collectiblesDescription">Track smithing templates, music discs, goat horns, pottery sherds, and banner patterns, including how to find or make them.</p>
               <a class="hero-link" href="#collectibles-checklist"><span data-i18n="heroLink">Jump to checklist</span><span aria-hidden="true">↓</span></a>
             </div>
             <div class="hero-art" aria-hidden="true">
@@ -167,7 +168,7 @@
                 <label class="search-box">
                   <span class="search-icon" aria-hidden="true"></span>
                   <span class="sr-only" data-i18n="collectiblesSearchLabel">Search collectibles or find locations</span>
-                  <input id="collectibles-search-input" type="search" placeholder="Search templates, discs, or locations..." autocomplete="off" />
+                  <input id="collectibles-search-input" type="search" placeholder="Search collectibles or locations..." autocomplete="off" />
                   <kbd>/</kbd>
                 </label>
               </div>
@@ -176,10 +177,13 @@
               <button type="button" class="category-tab is-active" data-collectible-type="all" aria-pressed="true"><span class="category-label" data-i18n="collectionAll">All</span><span class="category-count" data-collectible-count="all">0</span></button>
               <button type="button" class="category-tab" data-collectible-type="templates" aria-pressed="false"><span class="category-label" data-i18n="collectionTemplates">Smithing templates</span><span class="category-count" data-collectible-count="templates">0</span></button>
               <button type="button" class="category-tab" data-collectible-type="music" aria-pressed="false"><span class="category-label" data-i18n="collectionMusic">Music discs</span><span class="category-count" data-collectible-count="music">0</span></button>
+              <button type="button" class="category-tab" data-collectible-type="horns" aria-pressed="false"><span class="category-label" data-i18n="collectionHorns">Goat horns</span><span class="category-count" data-collectible-count="horns">0</span></button>
+              <button type="button" class="category-tab" data-collectible-type="sherds" aria-pressed="false"><span class="category-label" data-i18n="collectionSherds">Pottery sherds</span><span class="category-count" data-collectible-count="sherds">0</span></button>
+              <button type="button" class="category-tab" data-collectible-type="banner-patterns" aria-pressed="false"><span class="category-label" data-i18n="collectionBannerPatterns">Banner patterns</span><span class="category-count" data-collectible-count="banner-patterns">0</span></button>
               <button type="button" class="category-tab" data-collectible-type="hidden" aria-pressed="false"><span class="category-label" data-i18n="collectionHidden">Hidden</span><span class="category-count" data-collectible-count="hidden">0</span></button>
             </div>
             <div class="guide-note">
-              <p data-i18n="collectiblesDescription">Track every current template and disc, with its in-game find location.</p>
+              <p data-i18n="collectiblesDescription">Track smithing templates, music discs, goat horns, pottery sherds, and banner patterns, including how to find or make them.</p>
             </div>
             <div class="item-filter-bar">
               <label class="incomplete-filter">
@@ -474,29 +478,44 @@
           <div id="badge-grid" class="badge-grid" aria-live="polite"></div>
         </section>
 
-        <section class="glossary-section" aria-labelledby="glossary-title">
-          <div class="section-heading">
-            <div><p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="glossaryTitle">Glossary</span></p><h2 id="glossary-title" data-i18n="glossaryTitle">Glossary.</h2></div>
-          </div>
-          <dl class="glossary-grid">
-            <div><dt data-i18n="glossaryEnchantmentTerm">Enchantment</dt><dd data-i18n="glossaryEnchantmentDefinition"></dd></div>
-            <div><dt data-i18n="glossaryExclusiveTerm">Exclusive enchantments</dt><dd data-i18n="glossaryExclusiveDefinition"></dd></div>
-            <div><dt data-i18n="glossaryAnvilTerm">Anvil cost</dt><dd data-i18n="glossaryAnvilDefinition"></dd></div>
-            <div><dt data-i18n="glossaryTemplateTerm">Smithing template</dt><dd data-i18n="glossaryTemplateDefinition"></dd></div>
-            <div><dt data-i18n="glossaryArmorTrimTerm">Armor trim</dt><dd data-i18n="glossaryArmorTrimDefinition"></dd></div>
-            <div><dt data-i18n="glossaryMusicDiscTerm">Music disc</dt><dd data-i18n="glossaryMusicDiscDefinition"></dd></div>
-            <div><dt data-i18n="glossaryPriorWorkTerm">Prior anvil work</dt><dd data-i18n="glossaryPriorWorkDefinition"></dd></div>
-            <div><dt data-i18n="glossaryNoteTerm">Note</dt><dd data-i18n="glossaryNoteDefinition"></dd></div>
-            <div><dt data-i18n="glossaryNoteChecklistTerm">Note checklist</dt><dd data-i18n="glossaryNoteChecklistDefinition"></dd></div>
-            <div><dt data-i18n="glossaryHiddenEntryTerm">Hidden entry</dt><dd data-i18n="glossaryHiddenEntryDefinition"></dd></div>
-            <div><dt data-i18n="glossaryGearCopyTerm">Gear copy</dt><dd data-i18n="glossaryGearCopyDefinition"></dd></div>
-          </dl>
-        </section>
+        <div id="glossary-page" class="site-page" hidden>
+          <section class="hero glossary-hero" aria-labelledby="glossary-title">
+            <div class="hero-copy">
+              <p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="glossaryEyebrow">FIELD GUIDE</span></p>
+              <h1 id="glossary-title" data-i18n="glossaryTitle">Glossary</h1>
+              <p class="hero-description" data-i18n="glossaryDescription">A quick reference to Minecraft items, mechanics, and checklist terms.</p>
+            </div>
+          </section>
+          <section class="glossary-section" aria-labelledby="glossary-title">
+            <dl class="glossary-grid">
+              <div><dt data-i18n="glossaryEnchantmentTerm">Enchantment</dt><dd data-i18n="glossaryEnchantmentDefinition"></dd></div>
+              <div><dt data-i18n="glossaryExclusiveTerm">Exclusive enchantments</dt><dd data-i18n="glossaryExclusiveDefinition"></dd></div>
+              <div><dt data-i18n="glossaryAnvilTerm">Anvil cost</dt><dd data-i18n="glossaryAnvilDefinition"></dd></div>
+              <div><dt data-i18n="glossaryTemplateTerm">Smithing template</dt><dd data-i18n="glossaryTemplateDefinition"></dd></div>
+              <div><dt data-i18n="glossaryArmorTrimTerm">Armor trim</dt><dd data-i18n="glossaryArmorTrimDefinition"></dd></div>
+              <div><dt data-i18n="glossaryMusicDiscTerm">Music disc</dt><dd data-i18n="glossaryMusicDiscDefinition"></dd></div>
+              <div><dt data-i18n="glossaryPotterySherdTerm">Pottery sherd</dt><dd data-i18n="glossaryPotterySherdDefinition"></dd></div>
+              <div><dt data-i18n="glossaryBannerPatternTerm">Banner pattern</dt><dd data-i18n="glossaryBannerPatternDefinition"></dd></div>
+              <div><dt data-i18n="glossaryGoatHornTerm">Goat horn</dt><dd data-i18n="glossaryGoatHornDefinition"></dd></div>
+              <div><dt data-i18n="glossaryBreedableMobTerm">Breedable mob</dt><dd data-i18n="glossaryBreedableMobDefinition"></dd></div>
+              <div><dt data-i18n="glossaryVillagerTradeTerm">Villager trade</dt><dd data-i18n="glossaryVillagerTradeDefinition"></dd></div>
+              <div><dt data-i18n="glossaryEditionVersionTerm">Edition and version</dt><dd data-i18n="glossaryEditionVersionDefinition"></dd></div>
+              <div><dt data-i18n="glossaryCollectionProgressTerm">Collection progress</dt><dd data-i18n="glossaryCollectionProgressDefinition"></dd></div>
+              <div><dt data-i18n="glossaryIncompleteFilterTerm">Incomplete-only filter</dt><dd data-i18n="glossaryIncompleteFilterDefinition"></dd></div>
+              <div><dt data-i18n="glossaryPriorWorkTerm">Prior anvil work</dt><dd data-i18n="glossaryPriorWorkDefinition"></dd></div>
+              <div><dt data-i18n="glossaryNoteTerm">Note</dt><dd data-i18n="glossaryNoteDefinition"></dd></div>
+              <div><dt data-i18n="glossaryNoteChecklistTerm">Note checklist</dt><dd data-i18n="glossaryNoteChecklistDefinition"></dd></div>
+              <div><dt data-i18n="glossaryHiddenEntryTerm">Hidden entry</dt><dd data-i18n="glossaryHiddenEntryDefinition"></dd></div>
+              <div><dt data-i18n="glossaryGearCopyTerm">Gear copy</dt><dd data-i18n="glossaryGearCopyDefinition"></dd></div>
+            </dl>
+          </section>
+        </div>
       </main>
 
       <footer class="footer">
         <a class="brand footer-brand" href="#enchantments" aria-label="Collectible Minecraft Companion home"><span class="brand-mark" aria-hidden="true">✦</span><span>CMC</span></a>
         <span data-i18n="footerNote">Your next adventure awaits.</span>
+        <span class="footer-attribution"><span data-i18n="imageAttribution">Images sourced from</span> <a href="https://minecraft.wiki/" target="_blank" rel="noreferrer">minecraft.wiki</a></span>
         <div class="backup-actions" role="group" aria-label="Checklist backup">
           <button type="button" class="text-button" id="backup-export" data-i18n="backupExport">Export backup</button>
           <button type="button" class="text-button" id="backup-import" data-i18n="backupImport">Import backup</button>
