@@ -580,7 +580,7 @@ export const ITEMS = [
   },
 ];
 
-function makeCollectible({ id, name, english, image, glyph, collectionType, location, locationEn, duplicateWith, duplicateWithEn }) {
+function makeCollectible({ id, name, english, image, glyph, collectionType, location, locationEn, duplicateWith, duplicateWithEn, editions }) {
   return {
     id,
     name,
@@ -594,6 +594,7 @@ function makeCollectible({ id, name, english, image, glyph, collectionType, loca
     locationEn,
     duplicateWith,
     duplicateWithEn,
+    editions,
   };
 }
 
@@ -697,7 +698,177 @@ export const MUSIC_DISCS = [
   makeMusicDisc("bounce", "Bounce", "Bounce", "Truhen in Minenschächten innerhalb von Schwefelhöhlen (42,1 %).", "Mineshaft chests in Sulfur Caves (42.1%)."),
 ];
 
-export const COLLECTIBLES = [...SMITHING_TEMPLATES, ...MUSIC_DISCS];
+const GOAT_HORN_DROP_LOCATIONS = {
+  regular: {
+    location: "Von einer erwachsenen normalen Ziege fallen gelassen, wenn sie einen natürlich vorkommenden harten Block rammt.",
+    locationEn: "Dropped by a regular adult goat when it rams a naturally occurring hard block.",
+  },
+  screaming: {
+    location: "Von einer erwachsenen Schreiziege fallen gelassen, wenn sie einen natürlich vorkommenden harten Block rammt.",
+    locationEn: "Dropped by an adult screaming goat when it rams a naturally occurring hard block.",
+  },
+};
+
+function makeGoatHorn(sound, screaming = false) {
+  return makeCollectible({
+    id: `goat-horn-${sound.toLowerCase()}`,
+    name: `Ziegenhorn: ${sound}`,
+    english: `Goat Horn: ${sound}`,
+    image: "Invicon_Goat_Horn.png",
+    glyph: "♫",
+    collectionType: "horns",
+    ...(screaming ? GOAT_HORN_DROP_LOCATIONS.screaming : GOAT_HORN_DROP_LOCATIONS.regular),
+  });
+}
+
+export const GOAT_HORNS = [
+  makeGoatHorn("Ponder"),
+  makeGoatHorn("Sing"),
+  makeGoatHorn("Seek"),
+  makeGoatHorn("Feel"),
+  makeGoatHorn("Admire", true),
+  makeGoatHorn("Call", true),
+  makeGoatHorn("Yearn", true),
+  makeGoatHorn("Dream", true),
+];
+
+const POTTERY_SHERD_LOCATIONS = {
+  desertPyramid: {
+    location: "Verdächtigen Sand in Wüstenpyramiden ausbürsten.",
+    locationEn: "Brush suspicious sand in desert pyramids.",
+  },
+  desertWell: {
+    location: "Verdächtigen Sand in Wüstenbrunnen ausbürsten.",
+    locationEn: "Brush suspicious sand in desert wells.",
+  },
+  warmOceanRuins: {
+    location: "Verdächtigen Sand in warmen Ozeanruinen ausbürsten.",
+    locationEn: "Brush suspicious sand in warm ocean ruins.",
+  },
+  coldOceanRuins: {
+    location: "Verdächtigen Kies in kalten Ozeanruinen ausbürsten.",
+    locationEn: "Brush suspicious gravel in cold ocean ruins.",
+  },
+  trailRuins: {
+    location: "Seltenen verdächtigen Kies in Trail-Ruinen ausbürsten.",
+    locationEn: "Brush rare suspicious gravel in Trail Ruins.",
+  },
+  trialChambers: {
+    location: "Verzierte Krüge in Prüfungskammern zerbrechen.",
+    locationEn: "Break decorated pots in Trial Chambers.",
+  },
+};
+
+function makePotterySherd(id, location) {
+  const name = id.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return makeCollectible({
+    id: `sherd-${id}`,
+    name: `Töpferscherbe: ${name}`,
+    english: `${name} Pottery Sherd`,
+    image: `Invicon_${name.replace(/ /g, "_")}_Pottery_Sherd.png`,
+    glyph: "◈",
+    collectionType: "sherds",
+    ...POTTERY_SHERD_LOCATIONS[location],
+  });
+}
+
+export const POTTERY_SHERDS = [
+  makePotterySherd("angler", "warmOceanRuins"),
+  makePotterySherd("archer", "desertPyramid"),
+  makePotterySherd("arms-up", "desertWell"),
+  makePotterySherd("blade", "coldOceanRuins"),
+  makePotterySherd("brewer", "desertWell"),
+  makePotterySherd("burn", "trailRuins"),
+  makePotterySherd("danger", "trailRuins"),
+  makePotterySherd("explorer", "coldOceanRuins"),
+  makePotterySherd("flow", "trialChambers"),
+  makePotterySherd("friend", "trailRuins"),
+  makePotterySherd("guster", "trialChambers"),
+  makePotterySherd("heart", "trailRuins"),
+  makePotterySherd("heartbreak", "trailRuins"),
+  makePotterySherd("howl", "trailRuins"),
+  makePotterySherd("miner", "desertPyramid"),
+  makePotterySherd("mourner", "coldOceanRuins"),
+  makePotterySherd("plenty", "coldOceanRuins"),
+  makePotterySherd("prize", "desertPyramid"),
+  makePotterySherd("scrape", "trialChambers"),
+  makePotterySherd("sheaf", "trailRuins"),
+  makePotterySherd("shelter", "warmOceanRuins"),
+  makePotterySherd("skull", "desertPyramid"),
+  makePotterySherd("snort", "warmOceanRuins"),
+];
+
+const BANNER_PATTERN_LOCATIONS = {
+  fieldMasoned: {
+    location: "Aus Papier und Ziegeln herstellen.",
+    locationEn: "Craft with paper and bricks.",
+  },
+  bordureIndented: {
+    location: "Aus Papier und Ranken herstellen.",
+    locationEn: "Craft with paper and vines.",
+  },
+  flowerCharge: {
+    location: "Aus Papier und einer Margerite herstellen.",
+    locationEn: "Craft with paper and an oxeye daisy.",
+  },
+  creeperCharge: {
+    location: "Aus Papier und einem Creeper-Kopf herstellen.",
+    locationEn: "Craft with paper and a creeper head.",
+  },
+  skullCharge: {
+    location: "Aus Papier und einem Witherskelettschädel herstellen.",
+    locationEn: "Craft with paper and a wither skeleton skull.",
+  },
+  thing: {
+    location: "Aus Papier und einem verzauberten goldenen Apfel herstellen.",
+    locationEn: "Craft with paper and an enchanted golden apple.",
+  },
+  globe: {
+    location: "Nur Bedrock Edition: Meister-Kartograf bietet das Muster für 8 Smaragde an.",
+    locationEn: "Bedrock Edition only: buy from a master cartographer for 8 emeralds.",
+  },
+  snout: {
+    location: "Truhe in einer Bastionsruine (10,1 %).",
+    locationEn: "Bastion Remnant generic chest (10.1%).",
+  },
+  flow: {
+    location: "Unheilvolle Vault in einer Prüfungskammer (15 %).",
+    locationEn: "Ominous vault in a Trial Chamber (15%).",
+  },
+  guster: {
+    location: "Vault oder Belohnungstruhe in einer Prüfungskammer (4,2 %).",
+    locationEn: "Vault or reward chest in a Trial Chamber (4.2%).",
+  },
+};
+
+function makeBannerPattern(id, englishName, image, location, editions) {
+  const name = englishName.replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return makeCollectible({
+    id: `banner-pattern-${id}`,
+    name: `Bannermuster: ${name}`,
+    english: `${name} Banner Pattern`,
+    image,
+    glyph: "▧",
+    collectionType: "banner-patterns",
+    ...BANNER_PATTERN_LOCATIONS[location],
+    ...(editions ? { editions } : {}),
+  });
+}
+
+export const BANNER_PATTERNS = [
+  makeBannerPattern("field-masoned", "Field Masoned", "ItemSprite_field-masoned-banner-pattern.png", "fieldMasoned"),
+  makeBannerPattern("bordure-indented", "Bordure Indented", "ItemSprite_bordure-indented-banner-pattern.png", "bordureIndented"),
+  makeBannerPattern("flower-charge", "Flower Charge", "ItemSprite_flower-charge-banner-pattern.png", "flowerCharge"),
+  makeBannerPattern("creeper-charge", "Creeper Charge", "ItemSprite_creeper-charge-banner-pattern.png", "creeperCharge"),
+  makeBannerPattern("skull-charge", "Skull Charge", "ItemSprite_skull-charge-banner-pattern.png", "skullCharge"),
+  makeBannerPattern("thing", "Thing", "ItemSprite_thing-banner-pattern.png", "thing"),
+  makeBannerPattern("globe", "Globe", "ItemSprite_globe-banner-pattern.png", "globe", ["bedrock"]),
+  makeBannerPattern("snout", "Snout", "ItemSprite_snout-banner-pattern.png", "snout"),
+  makeBannerPattern("flow", "Flow", "ItemSprite_flow-banner-pattern.png", "flow"),
+  makeBannerPattern("guster", "Guster", "ItemSprite_guster-banner-pattern.png", "guster"),
+];
+
+export const COLLECTIBLES = [...SMITHING_TEMPLATES, ...MUSIC_DISCS, ...GOAT_HORNS, ...POTTERY_SHERDS, ...BANNER_PATTERNS];
 
 function makeBreedableMob(id, name, english, image, food, foodEn, offspring, offspringEn, breedingNote, breedingNoteEn) {
   return {
@@ -1142,6 +1313,47 @@ export const COLLECTIBLE_MIN_VERSIONS = {
   "disc-tears": "1.21.11",
   "disc-lava-chicken": "1.21.11",
   "disc-bounce": "1.21.11",
+  "goat-horn-ponder": "1.19",
+  "goat-horn-sing": "1.19",
+  "goat-horn-seek": "1.19",
+  "goat-horn-feel": "1.19",
+  "goat-horn-admire": "1.19",
+  "goat-horn-call": "1.19",
+  "goat-horn-yearn": "1.19",
+  "goat-horn-dream": "1.19",
+  "sherd-angler": "1.20",
+  "sherd-archer": "1.20",
+  "sherd-arms-up": "1.20",
+  "sherd-blade": "1.20",
+  "sherd-brewer": "1.20",
+  "sherd-burn": "1.20",
+  "sherd-danger": "1.20",
+  "sherd-explorer": "1.20",
+  "sherd-flow": "1.21",
+  "sherd-friend": "1.20",
+  "sherd-guster": "1.21",
+  "sherd-heart": "1.20",
+  "sherd-heartbreak": "1.20",
+  "sherd-howl": "1.20",
+  "sherd-miner": "1.20",
+  "sherd-mourner": "1.20",
+  "sherd-plenty": "1.20",
+  "sherd-prize": "1.20",
+  "sherd-scrape": "1.21",
+  "sherd-sheaf": "1.20",
+  "sherd-shelter": "1.20",
+  "sherd-skull": "1.20",
+  "sherd-snort": "1.20",
+  "banner-pattern-field-masoned": "1.16",
+  "banner-pattern-bordure-indented": "1.16",
+  "banner-pattern-flower-charge": "1.16",
+  "banner-pattern-creeper-charge": "1.16",
+  "banner-pattern-skull-charge": "1.16",
+  "banner-pattern-thing": "1.16",
+  "banner-pattern-globe": "1.16.100",
+  "banner-pattern-snout": "1.16",
+  "banner-pattern-flow": "1.21",
+  "banner-pattern-guster": "1.21",
 };
 
 export const MATERIALS = {

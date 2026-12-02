@@ -126,6 +126,7 @@ const UI_COPY = {
     navTrades: "Trading hall",
     navPlanner: "Anvil planner",
     navNotes: "Notes",
+    navGlossary: "Glossary",
     notesEyebrow: "FIELD NOTES",
     notesTitle: "Your notes",
     notesDescription: "Create dated notes, turn them into checklists, and track when they're complete.",
@@ -248,13 +249,16 @@ const UI_COPY = {
     incompleteEmptyState: "Everything matching these filters is complete.",
     categoryCollectibles: "Collectibles",
     collectiblesEyebrow: "EXPLORE AND COLLECT",
-    collectiblesTitle: "Smithing templates & music discs",
-    collectiblesDescription: "Track every current template and disc, with its in-game find location.",
+    collectiblesTitle: "Sherds, patterns,<br /><span>horns & more.</span>",
+    collectiblesDescription: "Track smithing templates, music discs, goat horns, pottery sherds, and banner patterns, including how to find or make them.",
     collectiblesSearchLabel: "Search collectibles or find locations",
-    collectiblesSearchPlaceholder: "Search templates, discs, or locations...",
+    collectiblesSearchPlaceholder: "Search collectibles or locations...",
     collectionAll: "All",
     collectionTemplates: "Smithing templates",
     collectionMusic: "Music discs",
+    collectionHorns: "Goat horns",
+    collectionSherds: "Pottery sherds",
+    collectionBannerPatterns: "Banner patterns",
     collectionHidden: "Hidden",
     collectiblesEmptyState: "No collectibles found. Try another search.",
     collectiblesIncompleteEmptyState: "Every matching collectible is collected.",
@@ -273,6 +277,7 @@ const UI_COPY = {
     guideNote: "The listed amounts are individual anvil operations. In Survival/Adventure, each operation must cost 39 levels or less; 40+ is rejected. Prior work can increase costs.",
     emptyState: "No items found. Try another search.",
     footerNote: "Your next adventure awaits.",
+    imageAttribution: "Images sourced from",
     optional: "OPTIONAL",
     exclusive: "CHOOSE ONE",
     bookCombination: "BOOK COMBINATION",
@@ -288,6 +293,8 @@ const UI_COPY = {
     foundAt: "FOUND AT",
     duplicateWithLabel: "DUPLICATE WITH",
     glossaryTitle: "Glossary",
+    glossaryEyebrow: "FIELD GUIDE",
+    glossaryDescription: "A quick reference to Minecraft items, mechanics, and checklist terms.",
     glossaryEnchantmentTerm: "Enchantment",
     glossaryEnchantmentDefinition: "A special effect applied to gear, usually with an enchanting table or an enchanted book and an anvil.",
     glossaryExclusiveTerm: "Exclusive enchantments",
@@ -310,6 +317,22 @@ const UI_COPY = {
     glossaryHiddenEntryDefinition: "An item or note moved out of the regular list. Use its Hidden tab to restore it; hiding never deletes progress.",
     glossaryGearCopyTerm: "Gear copy",
     glossaryGearCopyDefinition: "A duplicated gear entry with independent enchantment progress. Copies can be renamed and deleted; original items cannot be deleted.",
+    glossaryPotterySherdTerm: "Pottery sherd",
+    glossaryPotterySherdDefinition: "A decorative fragment found by brushing suspicious sand or gravel, or by breaking decorated pots. Sherds are used to craft decorated pots.",
+    glossaryBannerPatternTerm: "Banner pattern",
+    glossaryBannerPatternDefinition: "A reusable item used with a banner and dye in a loom to add a design. Some patterns are crafted; others come from structures or trades.",
+    glossaryGoatHornTerm: "Goat horn",
+    glossaryGoatHornDefinition: "An eight-variant collectible dropped when an adult goat rams a naturally occurring hard block. Four sounds come from regular goats and four from screaming goats.",
+    glossaryBreedableMobTerm: "Breedable mob",
+    glossaryBreedableMobDefinition: "A mob that can produce offspring. The breeding guide lists its food, pairing, and any special conditions.",
+    glossaryVillagerTradeTerm: "Villager trade",
+    glossaryVillagerTradeDefinition: "An item a villager profession buys or offers. The trading checklist tracks unique items, not trade levels, prices, or quantities.",
+    glossaryEditionVersionTerm: "Edition and version",
+    glossaryEditionVersionDefinition: "The selected Java or Bedrock edition and Minecraft release. The profile controls which items and checklist entries are available.",
+    glossaryCollectionProgressTerm: "Collection progress",
+    glossaryCollectionProgressDefinition: "Each collectible has one checkbox. Progress is saved in this browser and hiding a completed entry does not remove its progress.",
+    glossaryIncompleteFilterTerm: "Incomplete-only filter",
+    glossaryIncompleteFilterDefinition: "Shows only items that still have unchecked tasks. It changes the view, not saved progress.",
     madeBy: "Made by",
     madeByName: "minCoding404",
     storageReadError: "Your browser could not load saved progress",
@@ -331,7 +354,7 @@ const UI_COPY = {
     toolsBadge: "Toolsmith",
     toolsBadgeDescription: "Complete every tool checklist item.",
     collectiblesBadge: "Collector",
-    collectiblesBadgeDescription: "Collect every available template and music disc.",
+    collectiblesBadgeDescription: "Collect every available collectible.",
     mobsBadge: "Bestiary",
     mobsBadgeDescription: "Collect every breedable mob.",
     completionBadge: "Completionist",
@@ -353,6 +376,7 @@ const UI_COPY = {
     navTrades: "Handelshalle",
     navPlanner: "Ambossplaner",
     navNotes: "Notizen",
+    navGlossary: "Glossar",
     notesEyebrow: "DEINE NOTIZEN",
     notesTitle: "Deine Notizen",
     notesDescription: "Erstelle datierte Notizen, mache daraus Checklisten und halte das Abschlussdatum fest.",
@@ -475,13 +499,16 @@ const UI_COPY = {
     incompleteEmptyState: "Alle passenden Items sind abgeschlossen.",
     categoryCollectibles: "Sammlerstücke",
     collectiblesEyebrow: "ENTDECKEN UND SAMMELN",
-    collectiblesTitle: "Schmiedevorlagen & Schallplatten",
-    collectiblesDescription: "Verfolge alle aktuellen Vorlagen und Schallplatten samt Fundort im Spiel.",
+    collectiblesTitle: "Scherben, Muster,<br /><span>Hörner und mehr.</span>",
+    collectiblesDescription: "Verfolge Schmiedevorlagen, Schallplatten, Ziegenhörner, Töpferscherben und Bannermuster samt Fund- oder Herstellungsort.",
     collectiblesSearchLabel: "Sammlerstücke oder Fundorte suchen",
-    collectiblesSearchPlaceholder: "Vorlagen, Schallplatten oder Fundorte suchen...",
+    collectiblesSearchPlaceholder: "Sammlerstücke oder Fundorte suchen...",
     collectionAll: "Alle",
     collectionTemplates: "Schmiedevorlagen",
     collectionMusic: "Schallplatten",
+    collectionHorns: "Ziegenhörner",
+    collectionSherds: "Töpferscherben",
+    collectionBannerPatterns: "Bannermuster",
     collectionHidden: "Verborgene",
     collectiblesEmptyState: "Keine Sammlerstücke gefunden. Versuch einen anderen Suchbegriff.",
     collectiblesIncompleteEmptyState: "Alle passenden Sammlerstücke sind gesammelt.",
@@ -500,6 +527,7 @@ const UI_COPY = {
     guideNote: "Die Angaben sind einzelne Ambossarbeiten. In Überleben/Abenteuer darf jede Arbeit höchstens 39 Level kosten; ab 40 wird sie abgelehnt. Vorarbeit kann die Kosten erhöhen.",
     emptyState: "Keine Items gefunden. Versuch einen anderen Suchbegriff.",
     footerNote: "Dein nächstes Abenteuer wartet.",
+    imageAttribution: "Bilder stammen von",
     optional: "OPTIONAL",
     exclusive: "EINE AUSWAHL",
     bookCombination: "BUCH-KOMBINATION",
@@ -515,6 +543,8 @@ const UI_COPY = {
     foundAt: "FUNDORT",
     duplicateWithLabel: "DUPLIZIEREN MIT",
     glossaryTitle: "Glossar",
+    glossaryEyebrow: "SPIEL-LEITFADEN",
+    glossaryDescription: "Ein kurzes Nachschlagewerk zu Minecraft-Items, Spielmechaniken und Checklistenbegriffen.",
     glossaryEnchantmentTerm: "Verzauberung",
     glossaryEnchantmentDefinition: "Ein besonderer Effekt für Ausrüstung, meist angewendet am Zaubertisch oder mit einem verzauberten Buch und Amboss.",
     glossaryExclusiveTerm: "Unvereinbare Verzauberungen",
@@ -537,6 +567,22 @@ const UI_COPY = {
     glossaryHiddenEntryDefinition: "Ein Item oder eine Notiz außerhalb der normalen Liste. Im Tab „Verborgen“ kann es wieder eingeblendet werden; der Fortschritt bleibt erhalten.",
     glossaryGearCopyTerm: "Ausrüstungskopie",
     glossaryGearCopyDefinition: "Ein dupliziertes Gear-Item mit eigenständigem Verzauberungsfortschritt. Kopien lassen sich umbenennen und löschen, Originale nicht.",
+    glossaryPotterySherdTerm: "Töpferscherbe",
+    glossaryPotterySherdDefinition: "Ein dekoratives Fragment, das sich durch Ausbürsten von verdächtigem Sand oder Kies und durch Zerbrechen verzierter Krüge finden lässt. Scherben dienen zum Herstellen verzierter Krüge.",
+    glossaryBannerPatternTerm: "Bannermuster",
+    glossaryBannerPatternDefinition: "Ein wiederverwendbares Item, das mit einem Banner und Farbstoff im Webstuhl ein Muster aufbringt. Manche Muster werden hergestellt, andere stammen aus Strukturen oder Handel.",
+    glossaryGoatHornTerm: "Ziegenhorn",
+    glossaryGoatHornDefinition: "Ein sammelbares Item mit acht Varianten, das erwachsene Ziegen beim Rammen natürlich vorkommender harter Blöcke fallen lassen. Vier Töne stammen von normalen Ziegen, vier von Schreiziegen.",
+    glossaryBreedableMobTerm: "Zuchtfähiger Mob",
+    glossaryBreedableMobDefinition: "Ein Mob, der Nachwuchs bekommen kann. Der Zucht-Leitfaden nennt Futter, Paarung und besondere Bedingungen.",
+    glossaryVillagerTradeTerm: "Dorfbewohner-Handel",
+    glossaryVillagerTradeDefinition: "Ein Item, das ein Dorfbewohner-Beruf ankauft oder anbietet. Die Handels-Checkliste erfasst einzigartige Items, nicht Handelsstufen, Preise oder Mengen.",
+    glossaryEditionVersionTerm: "Edition und Version",
+    glossaryEditionVersionDefinition: "Die ausgewählte Java- oder Bedrock-Edition und Minecraft-Version. Das Profil bestimmt, welche Items und Checklistenpunkte verfügbar sind.",
+    glossaryCollectionProgressTerm: "Sammelfortschritt",
+    glossaryCollectionProgressDefinition: "Jedes Sammlerstück hat eine Checkbox. Der Fortschritt wird in diesem Browser gespeichert; das Ausblenden eines Eintrags löscht ihn nicht.",
+    glossaryIncompleteFilterTerm: "Filter für offene Einträge",
+    glossaryIncompleteFilterDefinition: "Zeigt nur Items mit noch offenen Checklistenpunkten. Der Filter ändert die Ansicht, nicht den gespeicherten Fortschritt.",
     madeBy: "Erstellt von",
     madeByName: "minCoding404",
     storageReadError: "Dein Browser konnte den gespeicherten Fortschritt nicht laden",
@@ -558,7 +604,7 @@ const UI_COPY = {
     toolsBadge: "Werkzeugmeister",
     toolsBadgeDescription: "Schließe alle Checklisten-Items der Werkzeuge ab.",
     collectiblesBadge: "Sammler",
-    collectiblesBadgeDescription: "Sammle alle verfügbaren Vorlagen und Schallplatten.",
+    collectiblesBadgeDescription: "Sammle alle verfügbaren Sammlerstücke.",
     mobsBadge: "Bestiarium",
     mobsBadgeDescription: "Sammle alle zuchtfähigen Mobs.",
     completionBadge: "Komplettist",
@@ -600,7 +646,7 @@ function getAvailableItems(items, profile = { edition, version: selectedVersion 
   const isProfileAvailable = (entry) => isEditionAvailable(entry, profile.edition);
   return items.flatMap((item) => {
     const minVersion = ITEM_MIN_VERSIONS[item.id] ?? COLLECTIBLE_MIN_VERSIONS[item.id] ?? "1.0";
-    if (!isVersionAvailable(minVersion)) return [];
+    if (!isVersionAvailable(minVersion) || (item.editions && !item.editions.includes(profile.edition))) return [];
     const tasks = item.tasks.filter((task) => isVersionAvailable(TASK_MIN_VERSIONS[task.id] ?? "1.0") && isProfileAvailable(task));
     const choices = (item.choices ?? [])
       .map((choice) => ({
@@ -926,7 +972,7 @@ function translateStaticText() {
   document.querySelectorAll(".progress-panel").forEach((panel) => panel.setAttribute("aria-label", text.progressAria));
   document.querySelectorAll(".progress-track").forEach((track) => track.setAttribute("aria-label", text.progressAria));
   document.querySelector("#category-tabs").setAttribute("aria-label", `${text.navEnchantments}: ${text.categoryAll}, ${text.categoryArmor}, ${text.categoryWeapons}, ${text.categoryTools}, ${text.categoryHiddenItems}`);
-  document.querySelector("#collectible-tabs").setAttribute("aria-label", `${text.navCollectibles}: ${text.collectionAll}, ${text.collectionTemplates}, ${text.collectionMusic}, ${text.collectionHidden}`);
+  document.querySelector("#collectible-tabs").setAttribute("aria-label", `${text.navCollectibles}: ${text.collectionAll}, ${text.collectionTemplates}, ${text.collectionMusic}, ${text.collectionHorns}, ${text.collectionSherds}, ${text.collectionBannerPatterns}, ${text.collectionHidden}`);
   document.querySelector("#mobs-page").setAttribute("aria-label", text.navMobs);
   document.querySelector("#trades-page").setAttribute("aria-label", text.navTrades);
   document.querySelector("#planner-page").setAttribute("aria-label", text.navPlanner);
@@ -1563,6 +1609,9 @@ function updateCategoryCounts() {
   document.querySelector('[data-collectible-count="all"]').textContent = String(collectibles.length);
   document.querySelector('[data-collectible-count="templates"]').textContent = String(collectibles.filter((item) => item.collectionType === "templates").length);
   document.querySelector('[data-collectible-count="music"]').textContent = String(collectibles.filter((item) => item.collectionType === "music").length);
+  document.querySelector('[data-collectible-count="horns"]').textContent = String(collectibles.filter((item) => item.collectionType === "horns").length);
+  document.querySelector('[data-collectible-count="sherds"]').textContent = String(collectibles.filter((item) => item.collectionType === "sherds").length);
+  document.querySelector('[data-collectible-count="banner-patterns"]').textContent = String(collectibles.filter((item) => item.collectionType === "banner-patterns").length);
   document.querySelector('[data-collectible-count="hidden"]').textContent = String(allCollectibles.filter((item) => hiddenItems.has(item.id)).length);
 }
 
@@ -1748,20 +1797,22 @@ function updatePage() {
     : location.hash === "#mobs" ? "mobs"
       : location.hash === "#trades" ? "trades"
         : ["#planner", "#planner-tool"].includes(location.hash) ? "planner"
-        : location.hash === "#notes" ? "notes" : "enchantments";
+          : location.hash === "#notes" ? "notes"
+            : location.hash === "#glossary" ? "glossary" : "enchantments";
   const collectiblesPage = currentPage === "collectibles";
   const mobsPage = currentPage === "mobs";
   const tradesPage = currentPage === "trades";
   const plannerPage = currentPage === "planner";
   const notesPage = currentPage === "notes";
-  document.querySelector("#enchantments-page").hidden = collectiblesPage || mobsPage || tradesPage || plannerPage || notesPage;
+  const glossaryPage = currentPage === "glossary";
+  document.querySelector("#enchantments-page").hidden = collectiblesPage || mobsPage || tradesPage || plannerPage || notesPage || glossaryPage;
   document.querySelector("#collectibles-page").hidden = !collectiblesPage;
   document.querySelector("#mobs-page").hidden = !mobsPage;
   document.querySelector("#trades-page").hidden = !tradesPage;
   document.querySelector("#notes-page").hidden = !notesPage;
   document.querySelector("#planner-page").hidden = !plannerPage;
-  document.querySelector(".achievement-section").hidden = notesPage || plannerPage;
-  document.querySelector(".glossary-section").hidden = notesPage || plannerPage;
+  document.querySelector("#glossary-page").hidden = !glossaryPage;
+  document.querySelector(".achievement-section").hidden = notesPage || plannerPage || glossaryPage;
   document.querySelectorAll(".site-nav-link").forEach((link) => {
     const active = link.hash === `#${currentPage}`;
     if (active) link.setAttribute("aria-current", "page");
@@ -2335,7 +2386,7 @@ backupPreviewDialog.addEventListener("close", () => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+  if (event.key === "/" && currentPage !== "glossary" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
     event.preventDefault();
     if (currentPage === "notes") noteNameInput.focus();
     else if (currentPage === "planner") plannerItemSelect.focus();
