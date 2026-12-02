@@ -31,7 +31,7 @@ import {
   sanitizeCustomItems,
   sanitizeItemNames,
   sanitizeNotes,
-} from "../data.js";
+} from "../data/catalog.js";
 
 test("the guide checklist includes every armor, weapon, and tool item", () => {
   assert.equal(ITEMS.length, 22);

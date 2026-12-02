@@ -7,19 +7,21 @@ This document describes how Collectible Minecraft Companion (CMC) is put togethe
 CMC is a client-side web application. It has no application server, database, account system, or server-side API.
 
 - **Browser:** Runs the interface and all checklist, note, filter, and planner logic.
-- **Vite:** Serves the files during local development. It is the only development dependency.
-- **`index.html`:** Defines the page landmarks, navigation, forms, and checklist regions.
-- **`app.js`:** Handles interactions, language and edition profiles, rendering, browser storage, and backup import/export.
-- **`data.js`:** Holds gear, enchantment, material, collectible, breedable-mob, recipe, trading-checklist, and profile data, plus validation helpers.
-- **`villager-trades.js`:** Defines villager trade sources and derives unique profession checklists, including librarian books with their maximum enchantment levels.
-- **`styles.css`:** Defines the responsive visual design, focus indicators, animations, and reduced-motion behavior.
+- **Vite:** Serves the frontend during local development. It is a development tool, not an application backend.
+- **`frontend/index.html`:** Defines the page landmarks, navigation, forms, and checklist regions.
+- **`frontend/app.js`:** Handles interactions, language and edition profiles, rendering, browser storage, and backup import/export.
+- **`frontend/styles.css`:** Defines the responsive visual design, focus indicators, animations, and reduced-motion behavior.
+- **`data/catalog.js`:** Holds gear, enchantment, material, collectible, breedable-mob, recipe, trading-checklist, and profile data, plus validation helpers.
+- **`data/villager-trades.js`:** Defines villager trade sources and derives unique profession checklists, including librarian books with their maximum enchantment levels.
 - **`tests/`:** Contains Node.js tests for data, validation, and checklist behavior.
+
+There is no `backend/` directory because this application has no server-side API, database, or account system. Browser persistence and backup import/export are handled by the frontend.
 
 ### Request and update flow
 
-1. The browser requests `index.html`, `styles.css`, and the JavaScript modules from the local Vite server or a static web host.
-2. `app.js` reads saved progress and preferences from `localStorage`.
-3. `data.js` and `villager-trades.js` supply the item, recipe, and trade data used to render the selected edition, version, language, and page, including the dedicated anvil planner and trading-hall checklist.
+1. The browser requests `frontend/index.html`, its stylesheet, and JavaScript modules from the local Vite server or a static web host.
+2. `frontend/app.js` reads saved progress and preferences from `localStorage`.
+3. `data/catalog.js` and `data/villager-trades.js` supply the item, recipe, and trade data used to render the selected edition, version, language, and page, including the dedicated anvil planner and trading-hall checklist.
 4. User actions update the in-memory state, then save it to `localStorage`.
 5. Backup export serializes the saved state as JSON. Backup import validates the data and shows a progress/profile preview before replacing the current browser state.
 
@@ -27,7 +29,7 @@ The page uses JavaScript modules, so it should be served over HTTP or HTTPS rath
 
 ## Data storage and external resources
 
-Checklist data stays in the browser profile for the current site origin. It is not synchronized between browsers or devices. Clearing the browser's site data removes the saved state, so export a backup before clearing it.
+Checklist data stays in the browser profile for the current site origin, including its scheme, host, and port. It is not synchronized between origins, browsers, or devices. The development server uses `http://127.0.0.1:4173`; changing the port or using `localhost` instead of `127.0.0.1` creates a separate storage area. Clearing the browser's site data removes the saved state, so export a backup before clearing it.
 
 CMC uses these `localStorage` entries:
 
@@ -51,6 +53,7 @@ The interface includes the following accessibility features:
 - `aria-pressed` states for page filters and category controls; progress bars expose their current values.
 - Polite live regions for changing checklists, notes, planner results, badges, and storage notices.
 - Incomplete-only filters on each checklist page, a temporary undo action for checklist changes, and a keyboard-operable backup preview dialog before importing.
+- A shared hide-completed-rows filter hides checked checklist rows while keeping their saved state and progress intact.
 - A prominent incomplete-only control sits above each checklist's items; the anvil cost planner has its own navigation tab.
 - A dedicated mob checklist with food, offspring, and breeding-condition details.
 - A trading-hall checklist groups tradeable items by villager profession; librarian book entries show the maximum enchantment level, omitting level I.
@@ -81,7 +84,7 @@ npm install
 npm run dev
 ```
 
-Vite binds to `127.0.0.1` and uses its default development port, `5173` (or the next available port if it is occupied). Open the URL printed by Vite.
+Vite serves `frontend/` at `http://127.0.0.1:4173`. The port is fixed to keep the browser storage origin consistent; if the port is occupied, stop the other server instead of switching ports.
 
 Run the test suite with:
 
