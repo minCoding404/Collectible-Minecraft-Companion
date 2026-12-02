@@ -363,7 +363,7 @@ export const VILLAGER_PROFESSIONS = PROFESSION_DATA.map((profession) => {
 
 const UNTRADEABLE_BOOK_ENCHANTMENTS = new Set(["Soul Speed", "Swift Sneak", "Wind Burst"]);
 
-export const CARTOGRAPHER_MAP_TARGETS = [
+const CARTOGRAPHER_MAP_TARGETS = [
   { english: "Desert Village Map", name: "Karte zum Wüstendorf" },
   { english: "Jungle Pyramid Map", name: "Karte zur Dschungelpyramide" },
   { english: "Plains Village Map", name: "Karte zum Ebenendorf" },
