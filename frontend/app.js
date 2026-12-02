@@ -28,7 +28,7 @@ import {
   sanitizeCustomItems,
   sanitizeItemNames,
   sanitizeNotes,
-} from "./data.js";
+} from "../data/catalog.js";
 
 const STORAGE_KEY = "enchanting-desk.checklist.v1";
 const LANGUAGE_KEY = "enchanting-desk.language";
@@ -54,6 +54,7 @@ const tradesGrid = document.querySelector("#trades-grid");
 const tradesSearchInput = document.querySelector("#trades-search-input");
 const tradesEmptyState = document.querySelector("#trades-empty-state");
 const tradesIncompleteOnlyCheckbox = document.querySelector("#trades-incomplete-only");
+const hideCompletedRowsCheckboxes = document.querySelectorAll("[data-hide-completed-rows]");
 const resetButtons = document.querySelectorAll(".reset-button");
 const languageSelect = document.querySelector("#language-select");
 const editionSelect = document.querySelector("#edition-select");
@@ -89,6 +90,7 @@ let mobQuery = "";
 let mobsIncompleteOnly = false;
 let tradesQuery = "";
 let tradesIncompleteOnly = false;
+let hideCompletedRows = false;
 let currentPage = "enchantments";
 let edition = "java";
 let selectedVersion = "1.21.11";
@@ -242,6 +244,7 @@ const UI_COPY = {
     categoryTools: "Tools",
     categoryHiddenItems: "Hidden items",
     incompleteOnly: "Show incomplete items only",
+    hideCompletedRows: "Hide completed checklist rows",
     incompleteEmptyState: "Everything matching these filters is complete.",
     categoryCollectibles: "Collectibles",
     collectiblesEyebrow: "EXPLORE AND COLLECT",
@@ -468,6 +471,7 @@ const UI_COPY = {
     categoryTools: "Werkzeuge",
     categoryHiddenItems: "Verborgene Items",
     incompleteOnly: "Nur unvollständige Items anzeigen",
+    hideCompletedRows: "Abgeschlossene Checklistenpunkte ausblenden",
     incompleteEmptyState: "Alle passenden Items sind abgeschlossen.",
     categoryCollectibles: "Sammlerstücke",
     collectiblesEyebrow: "ENTDECKEN UND SAMMELN",
@@ -913,6 +917,7 @@ function translateStaticText() {
   incompleteOnlyCheckbox.setAttribute("aria-label", text.incompleteOnly);
   collectiblesIncompleteOnlyCheckbox.setAttribute("aria-label", text.incompleteOnly);
   mobsIncompleteOnlyCheckbox.setAttribute("aria-label", text.incompleteOnly);
+  hideCompletedRowsCheckboxes.forEach((checkbox) => checkbox.setAttribute("aria-label", text.hideCompletedRows));
   languageSelect.setAttribute("aria-label", text.languageLabel);
   editionSelect.setAttribute("aria-label", text.editionLabel);
   versionSelect.setAttribute("aria-label", text.versionLabel);
@@ -983,7 +988,9 @@ function renderNotes() {
     const checklist = note.checklist.length ? `
       <div class="note-checklist">
         <div class="note-checklist-heading"><strong>${copy().noteChecklistHeading}</strong><span>${copy().noteChecklistProgress.replace("{done}", String(doneTasks)).replace("{total}", String(note.checklist.length))}</span></div>
-        ${note.checklist.map((task, index) => `
+        ${note.checklist.map((task, index) => ({ task, index }))
+          .filter(({ task }) => !hideCompletedRows || !task.done)
+          .map(({ task, index }) => `
           <label class="note-checklist-task${task.done ? " is-done" : ""}">
             <input type="checkbox" data-note-task="${note.id}" data-note-task-index="${index}" ${task.done ? "checked" : ""} />
             <span>${escapeHTML(task.text)}</span>
@@ -1047,6 +1054,7 @@ function tooltipAttributes(description) {
 
 function renderTask(item, task) {
   const checked = Boolean(itemState(item).tasks[task.id]);
+  if (hideCompletedRows && checked) return "";
   const key = `${item.id}-${task.id}`;
   const taskName = language === "de" ? task.name : task.english;
   const note = language === "de" ? task.note : task.noteEn ?? TASK_NOTES_EN[task.note] ?? task.note;
@@ -1068,6 +1076,7 @@ function renderTask(item, task) {
 function renderNetheriteUpgrade(item) {
   if (!item.netheriteUpgrade) return "";
   const checked = Boolean(itemState(item).tasks["netherite-upgrade"]);
+  if (hideCompletedRows && checked) return "";
   const key = `${item.id}-netherite-upgrade`;
   const description = copy().netheriteUpgradeTooltip;
   return `
@@ -1080,6 +1089,7 @@ function renderNetheriteUpgrade(item) {
 
 function renderChoice(item, choice) {
   const selected = itemState(item).choices[choice.id] ?? "";
+  if (hideCompletedRows && selected) return "";
   const name = `${item.id}-${choice.id}`;
   const label = language === "de" ? choice.label : CHOICE_LABELS_EN[choice.label] ?? choice.label;
   return `
@@ -1262,9 +1272,9 @@ function renderAnvilPlanner() {
 }
 
 function renderItem(item) {
-  const tasks = item.tasks.map((task) => renderTask(item, task)).join("");
+  const tasks = item.tasks.map((task) => renderTask(item, task)).filter(Boolean).join("");
   const upgrade = renderNetheriteUpgrade(item);
-  const choices = (item.choices ?? []).map((choice) => renderChoice(item, choice)).join("");
+  const choices = (item.choices ?? []).map((choice) => renderChoice(item, choice)).filter(Boolean).join("");
     const recipe = RECIPES.find((entry) => entry.itemId === (item.baseItemId ?? item.id)
       && (!entry.editions || entry.editions.includes(edition)));
   const taskCount = item.tasks.length + (item.choices?.length ?? 0) + Number(Boolean(item.netheriteUpgrade));
@@ -1324,6 +1334,12 @@ function renderMobCard(mob) {
   const collected = Boolean(state[mob.id]?.tasks?.collected);
   const itemName = language === "de" ? mob.name : mob.english;
   const image = `https://minecraft.wiki/Special:FilePath/${encodeURIComponent(mob.image)}`;
+  const collectionTask = hideCompletedRows && collected ? "" : `
+      <label class="enchantment-row mob-collection-toggle" for="${mob.id}-collected">
+        <input id="${mob.id}-collected" type="checkbox" data-item="${mob.id}" data-task="collected" ${collected ? "checked" : ""} />
+        <span class="custom-check" aria-hidden="true"></span>
+        <span class="enchantment-copy"><span class="enchantment-name">${copy().mobCollected}</span></span>
+      </label>`;
   return `
     <article class="item-card mob-card${collected ? " has-enchantment" : ""}" data-mob-card="${mob.id}">
       <div class="item-card-top">
@@ -1343,11 +1359,7 @@ function renderMobCard(mob) {
         <section><h4>${copy().offspring}</h4><p>${escapeHTML(language === "de" ? mob.offspring : mob.offspringEn)}</p></section>
         ${mob.breedingNote ? `<p class="mob-breeding-note">${escapeHTML(language === "de" ? mob.breedingNote : mob.breedingNoteEn)}</p>` : ""}
       </div>
-      <label class="enchantment-row mob-collection-toggle" for="${mob.id}-collected">
-        <input id="${mob.id}-collected" type="checkbox" data-item="${mob.id}" data-task="collected" ${collected ? "checked" : ""} />
-        <span class="custom-check" aria-hidden="true"></span>
-        <span class="enchantment-copy"><span class="enchantment-name">${copy().mobCollected}</span></span>
-      </label>
+      ${collectionTask}
     </article>`;
 }
 
@@ -1496,7 +1508,7 @@ function renderTradingCards() {
       const itemText = `${item.english} ${item.name} ${item.noteEn} ${item.noteDe}`.toLocaleLowerCase("de");
       const matchesSearch = professionMatches || itemText.includes(tradesQuery);
       const incomplete = !state[profession.id]?.tasks?.[item.id];
-      return matchesSearch && (!tradesIncompleteOnly || incomplete);
+      return matchesSearch && (!tradesIncompleteOnly || incomplete) && (!hideCompletedRows || incomplete);
     });
     return { profession, items: filteredItems };
   }).filter((entry) => entry.items.length);
@@ -1715,6 +1727,20 @@ tradesSearchInput.addEventListener("input", () => {
 tradesIncompleteOnlyCheckbox.addEventListener("change", () => {
   tradesIncompleteOnly = tradesIncompleteOnlyCheckbox.checked;
   renderTradingCards();
+});
+
+hideCompletedRowsCheckboxes.forEach((checkbox) => {
+  checkbox.addEventListener("change", () => {
+    hideCompletedRows = checkbox.checked;
+    hideCompletedRowsCheckboxes.forEach((control) => {
+      control.checked = hideCompletedRows;
+    });
+    renderCards();
+    renderCollectibleCards();
+    renderMobCards();
+    renderTradingCards();
+    renderNotes();
+  });
 });
 
 function updatePage() {

@@ -115,6 +115,10 @@
               <input id="incomplete-only" type="checkbox" />
               <span data-i18n="incompleteOnly">Show incomplete items only</span>
             </label>
+            <label class="incomplete-filter">
+              <input type="checkbox" data-hide-completed-rows />
+              <span data-i18n="hideCompletedRows">Hide completed checklist rows</span>
+            </label>
           </div>
           <div id="items-grid" class="items-grid" aria-live="polite"></div>
           <p id="empty-state" class="empty-state" hidden data-i18n="emptyState">No items found. Try another search.</p>
@@ -182,6 +186,10 @@
                 <input id="collectibles-incomplete-only" type="checkbox" />
                 <span data-i18n="incompleteOnly">Show incomplete items only</span>
               </label>
+              <label class="incomplete-filter">
+                <input type="checkbox" data-hide-completed-rows />
+                <span data-i18n="hideCompletedRows">Hide completed checklist rows</span>
+              </label>
             </div>
             <div id="collectibles-grid" class="items-grid" aria-live="polite"></div>
             <p id="collectibles-empty-state" class="empty-state" hidden data-i18n="collectiblesEmptyState">No collectibles found. Try another search.</p>
@@ -239,6 +247,10 @@
               <label class="incomplete-filter">
                 <input id="mobs-incomplete-only" type="checkbox" />
                 <span data-i18n="incompleteOnly">Show incomplete items only</span>
+              </label>
+              <label class="incomplete-filter">
+                <input type="checkbox" data-hide-completed-rows />
+                <span data-i18n="hideCompletedRows">Hide completed checklist rows</span>
               </label>
             </div>
             <div id="mobs-grid" class="items-grid"></div>
@@ -300,6 +312,10 @@
               <label class="incomplete-filter">
                 <input id="trades-incomplete-only" type="checkbox" />
                 <span data-i18n="incompleteOnly">Show incomplete items only</span>
+              </label>
+              <label class="incomplete-filter">
+                <input type="checkbox" data-hide-completed-rows />
+                <span data-i18n="hideCompletedRows">Hide completed checklist rows</span>
               </label>
             </div>
             <div id="trades-grid" class="items-grid" aria-live="polite"></div>
@@ -429,6 +445,12 @@
                 <button type="button" class="category-tab" data-note-filter="completed" aria-pressed="false" data-i18n="noteFilterCompleted">Completed</button>
                 <button type="button" class="category-tab" data-note-filter="hidden" aria-pressed="false" data-i18n="noteFilterHidden">Hidden</button>
               </div>
+            </div>
+            <div class="item-filter-bar">
+              <label class="incomplete-filter">
+                <input type="checkbox" data-hide-completed-rows />
+                <span data-i18n="hideCompletedRows">Hide completed checklist rows</span>
+              </label>
             </div>
             <div id="notes-list" class="notes-list" aria-live="polite"></div>
             <p id="notes-empty-state" class="empty-state" data-i18n="noteEmpty">No notes match this view yet.</p>

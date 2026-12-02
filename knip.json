@@ -1,10 +1,12 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": [
-    "app.js",
+    "frontend/app.js",
     "tests/**/*.test.js"
   ],
   "project": [
-    "**/*.js"
+    "frontend/**/*.js",
+    "data/**/*.js",
+    "tests/**/*.js"
   ]
 }

@@ -1,5 +1,10 @@
 # Changelist
 
+## 2026-12-02
+
+- Organized the Vite UI under `frontend/` and checklist/trade definitions under `data/`; documented that the client-only app does not need a backend.
+- Added a shared filter to hide completed checklist rows without changing saved progress.
+
 ## 2026-12-01
 
 - Added the diamond and matching material recipe to each armor trim checklist card.

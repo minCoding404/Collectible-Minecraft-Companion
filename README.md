@@ -22,6 +22,7 @@ See [Infrastructure and accessibility](INFRASTRUCTURE.md) for the application ar
 - Track 27 breedable mobs with breeding food, offspring, and special conditions on a dedicated Mobs page.
 - Plan villager trading halls with checklists of unique items each of the 13 workstation-based professions buys or offers.
 - Filter each checklist to incomplete entries, undo recent checkbox changes, and preview backup contents before replacing saved data.
+- Hide completed checklist rows across gear, collectibles, mobs, villager trades, and note checklists without changing saved progress.
 - Create dated notes with names, descriptions, optional checklists, completion dates, and a dedicated Hidden tab.
 - Choose Java or Bedrock release profiles from 1.16/1.16.0 to 1.21.11/1.21.130; unavailable items and enchantments are filtered by edition and introduction version.
 - Earn set badges and 25%, 50%, 75%, and 100% checklist milestones.
@@ -33,6 +34,15 @@ See [Infrastructure and accessibility](INFRASTRUCTURE.md) for the application ar
 The app needs no backend or account. Checklist data is stored locally in your browser.
 
 Collectible locations and anvil level limits are included in the app.
+
+## Project structure
+
+- `frontend/` contains the Vite entry page, application behavior, and styles.
+- `data/` contains the Minecraft checklist catalog, validation helpers, and villager trade data.
+- `tests/` contains the Node.js tests for the data and checklist logic.
+- `package.json` at the repository root defines development, test, and code-quality commands.
+
+There is intentionally no `backend/` folder: the application has no server-side API or database. Vite serves the frontend during development; progress is stored by the browser for the current site origin.
 
 ## Notes, hidden entries, and duplicates
 
@@ -70,7 +80,7 @@ The footer identifies the project as **Collectible Minecraft Companion (CMC)** a
 
    Or use `npm start`.
 
-5. Open the URL printed by Vite (normally [http://localhost:5173](http://localhost:5173)). Keep the server running while using the app.
+5. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Keep the server running while using the app. The development server keeps this port fixed so saved browser data stays under the same origin.
 
 ## Run tests
 
